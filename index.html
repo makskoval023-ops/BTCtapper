@@ -1,0 +1,2817 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Bitcoin Tapper — Ultimate</title>
+<style>
+  :root {
+    --bg:#0a0710; --gold:#f7931a; --gold2:#ffb84d; --green:#22c55e; --red:#ef4444;
+    --ton:#0098ea; --uah:#facc15; --hmstr:#f59e0b; --stars:#fbbf24;
+    --text:#fff; --muted:#8b8b9e; --card:rgba(255,255,255,0.06); --card2:rgba(255,255,255,0.09);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;color:var(--text);font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+  body{background:#0a0710;transition:background .3s}
+  #bg{position:fixed;inset:0;pointer-events:none;z-index:0}
+  #fx{position:fixed;inset:0;pointer-events:none;z-index:5}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;z-index:1}
+
+  .hud{padding:8px 8px 4px}
+  .wallet-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  .balance{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:4px 6px;min-width:0;overflow:hidden;backdrop-filter:blur(6px)}
+  .balance .label{font-size:7px;color:var(--muted);letter-spacing:.3px;text-transform:uppercase}
+  .balance .value{font-size:11px;font-weight:800;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:filter .3s}
+  .balance .value.flash{animation:valFlash .35s ease-out}
+  @keyframes valFlash{0%{filter:brightness(1)}40%{filter:brightness(2.5)}100%{filter:brightness(1)}}
+  .balance.btc .value{color:var(--gold2)}
+  .balance.ton .value{color:var(--ton)}
+  .balance.hmstr .value{color:var(--hmstr)}
+  .balance.stars .value{color:var(--stars)}
+  .balance.usd .value{color:var(--green)}
+  .balance.uah .value{color:var(--uah)}
+  .mult-badge{grid-column:span 2;background:linear-gradient(160deg,#2b1a08,#1a0f05);border:2px solid var(--gold);border-radius:10px;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 0 20px rgba(247,147,26,.35);min-width:0;padding:2px 6px;transition:box-shadow .3s}
+  .mult-badge.glow{box-shadow:0 0 32px rgba(247,147,26,.85)}
+  .mult-badge .m{font-size:14px;font-weight:900;color:var(--gold2);white-space:nowrap}
+  .mult-badge .t{font-size:7px;color:var(--muted);letter-spacing:1px}
+
+  .tap-area{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px 10px;position:relative}
+  .market-row{display:flex;flex-direction:column;align-items:center;gap:5px;margin-bottom:2px}
+  .m-price{font-size:12px;font-weight:700;color:var(--muted)}
+  .m-price #mPrice{color:#fff;font-size:14px}
+  .m-price .up{color:var(--green)}
+  .m-price .down{color:var(--red)}
+  #mChart{border-radius:8px;background:rgba(255,255,255,.04)}
+
+  .tap-currency-row{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin-bottom:4px;width:100%;max-width:460px}
+  .tap-currency-row button{padding:7px 1px;border-radius:9px;border:1px solid rgba(255,255,255,.08);background:var(--card2);color:#c9c9d6;font-weight:800;font-size:9px;cursor:pointer;letter-spacing:0;transition:transform .08s,background .15s;white-space:nowrap}
+  .tap-currency-row button:active{transform:scale(.95)}
+  .tap-currency-row button.active{background:linear-gradient(135deg,var(--gold),#c26f0a);color:#1a0f05;border-color:transparent}
+  .tap-currency-row button[data-currency="ton"].active{background:linear-gradient(135deg,var(--ton),#005f9e);color:#fff}
+  .tap-currency-row button[data-currency="hmstr"].active{background:linear-gradient(135deg,var(--hmstr),#92400e);color:#fff}
+  .tap-currency-row button[data-currency="stars"].active{background:linear-gradient(135deg,var(--stars),#92400e);color:#1a0f05}
+  .tap-currency-row button[data-currency="usd"].active{background:linear-gradient(135deg,var(--green),#15803d);color:#fff}
+  .tap-currency-row button[data-currency="uah"].active{background:linear-gradient(135deg,var(--uah),#a18900);color:#1a1a1a}
+
+  .coin-wrap{animation:coinFloat 3.5s ease-in-out infinite;filter:drop-shadow(0 0 26px rgba(247,147,26,.55))}
+  @keyframes coinFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-7px) scale(1.02)}}
+  .coin{width:160px;height:160px;cursor:pointer;transition:transform .08s;touch-action:none;display:block}
+  .coin:active{transform:scale(.93)}
+  .coin.pop{animation:coinPop .2s ease-out}
+  @keyframes coinPop{0%{transform:scale(.88)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+  .hint{font-size:11px;color:var(--muted);letter-spacing:.3px;text-align:center;padding:0 10px}
+
+  .combo-wrap{display:none;flex-direction:column;align-items:center;gap:3px;margin-top:2px;min-height:28px}
+  .combo-wrap.on{display:flex}
+  .combo-text{font-size:14px;font-weight:900;color:#fbbf24;letter-spacing:.5px;text-shadow:0 0 12px rgba(251,191,36,.8)}
+  .combo-bar{width:120px;height:4px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}
+  .combo-fill{height:100%;width:100%;background:linear-gradient(90deg,#fbbf24,#f59e0b);border-radius:3px;transition:width .1s linear}
+
+  .daily-btn{position:absolute;top:0;right:10px;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#22c55e,#15803d);border:2px solid rgba(255,255,255,.4);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 0 20px rgba(34,197,94,.6);animation:dailyPulse 1.8s ease-in-out infinite;z-index:15}
+  .daily-btn:active{transform:scale(.92)}
+  @keyframes dailyPulse{0%,100%{box-shadow:0 0 20px rgba(34,197,94,.6)}50%{box-shadow:0 0 34px rgba(34,197,94,.95)}}
+
+  .progress-wrap{width:84%;max-width:380px;margin:2px auto 0}
+  .progress-info{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px}
+  .progress-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden}
+  .progress-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .25s ease;border-radius:8px}
+
+  .actions{display:flex;gap:4px;padding:8px 5px calc(12px + env(safe-area-inset-bottom))}
+  .actions button{flex:1;border:none;border-radius:10px;padding:8px 1px;font-size:7px;font-weight:800;letter-spacing:0;color:#fff;background:var(--card2);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .08s;white-space:nowrap;cursor:pointer;min-width:0}
+  .actions button:active{transform:scale(.95)}
+  .actions button .ic{font-size:14px}
+  .actions .bank{background:linear-gradient(160deg,#1e3a5f,#0f2540)}
+  .actions .charts{background:linear-gradient(160deg,#0f3a4a,#082430)}
+  .actions .shop{background:linear-gradient(160deg,#4a1f6b,#2a0f3f)}
+  .actions .wdraw{background:linear-gradient(160deg,#14532d,#0a2e19)}
+  .actions .saves{background:linear-gradient(160deg,#3a2a0f,#1f1405)}
+  .actions .settings{background:linear-gradient(160deg,#333,#111)}
+  .actions .admin{background:linear-gradient(160deg,#7c2d12,#431407)}
+
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px)}
+  .modal-backdrop.open{opacity:1;pointer-events:auto}
+  .modal{width:100%;max-width:520px;max-height:86vh;background:#14101c;border-top-left-radius:22px;border-top-right-radius:22px;border-top:1px solid rgba(255,255,255,.08);transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.3,1);display:flex;flex-direction:column;overflow:hidden}
+  .modal-backdrop.open .modal{transform:translateY(0)}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .modal-head h2{font-size:16px;font-weight:800}
+  .modal-head button{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.08);border:none;color:#fff;font-size:16px;cursor:pointer}
+  .modal-body{padding:14px 16px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+
+  .row{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:12px 14px}
+  .row .lbl{font-size:11px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase}
+  .row .val{font-size:18px;font-weight:800;margin-top:3px}
+  .row .val.gold{color:var(--gold2)}
+  .row .val.ton{color:var(--ton)}
+  .row .val.hmstr{color:var(--hmstr)}
+  .row .val.stars{color:var(--stars)}
+  .row .val.uah{color:var(--uah)}
+  .row .val.green{color:var(--green)}
+  .row .sub{font-size:11px;color:var(--muted);margin-top:3px}
+
+  .btn-primary{width:100%;border:none;border-radius:14px;padding:14px;font-size:14px;font-weight:800;letter-spacing:.5px;color:#fff;background:linear-gradient(135deg,var(--gold),#c26f0a);box-shadow:0 6px 20px rgba(247,147,26,.35);transition:transform .08s,opacity .2s;cursor:pointer}
+  .btn-primary:active{transform:scale(.97)}
+  .btn-primary:disabled{opacity:.35;box-shadow:none;cursor:default}
+
+  .btn-secondary{width:100%;border:none;border-radius:14px;padding:13px;font-size:13px;font-weight:700;color:#fff;background:var(--card2);border:1px solid rgba(255,255,255,.08);cursor:pointer;text-align:center}
+  .btn-secondary:active{transform:scale(.97)}
+
+  .pct-row{display:flex;gap:8px}
+  .pct-row button{flex:1;border:none;border-radius:10px;padding:10px 4px;font-size:12px;font-weight:700;background:var(--card2);color:#fff;border:1px solid rgba(255,255,255,.08);cursor:pointer}
+  .pct-row button:active{transform:scale(.95)}
+  .pct-row button.active{background:var(--gold);color:#1a0f05}
+
+  .tabs{display:flex;gap:4px}
+  .tabs button{flex:1;border:none;border-radius:10px;padding:9px 2px;font-size:10px;font-weight:800;background:var(--card2);color:#c9c9d6;border:1px solid rgba(255,255,255,.08);cursor:pointer;letter-spacing:0}
+  .tabs button.active{background:linear-gradient(135deg,var(--gold),#c26f0a);color:#1a0f05;border-color:transparent}
+  .tabs button[data-tab="ton"].active,.tabs button[data-chtab="ton"].active{background:linear-gradient(135deg,var(--ton),#005f9e);color:#fff}
+  .tabs button[data-tab="hmstr"].active,.tabs button[data-chtab="hmstr"].active{background:linear-gradient(135deg,var(--hmstr),#92400e);color:#fff}
+  .tabs button[data-tab="stars"].active,.tabs button[data-chtab="stars"].active{background:linear-gradient(135deg,var(--stars),#92400e);color:#1a0f05}
+  .tabs button[data-tab="uah"].active{background:linear-gradient(135deg,var(--uah),#a18900);color:#1a1a1a}
+
+  .exchange-card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;transition:border-color .2s,background .2s}
+  .exchange-card.active{border-color:var(--gold);background:rgba(247,147,26,.08)}
+  .exchange-card.ton.active{border-color:var(--ton);background:rgba(0,152,234,.08)}
+  .exchange-card.hmstr.active{border-color:var(--hmstr);background:rgba(245,158,11,.08)}
+  .exchange-card.stars.active{border-color:var(--stars);background:rgba(251,191,36,.08)}
+  .ex-head{display:flex;align-items:center;gap:8px}
+  .ex-name{font-size:14px;font-weight:800;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ex-price{font-size:13px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .exchange-card.ton .ex-price{color:var(--ton)}
+  .exchange-card.hmstr .ex-price{color:var(--hmstr)}
+  .exchange-card.stars .ex-price{color:var(--stars)}
+  .ex-change{font-size:11px;font-weight:700;min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
+  .ex-change.up{color:var(--green)}
+  .ex-change.down{color:var(--red)}
+  .ex-btns{display:flex;gap:8px}
+  .ex-btns button{flex:1;border:none;border-radius:10px;padding:8px;font-size:12px;font-weight:800;color:#fff;cursor:pointer}
+  .ex-btns button[data-act="buy"]{background:linear-gradient(135deg,#16a34a,#15803d)}
+  .ex-btns button[data-act="sell"]{background:linear-gradient(135deg,#c26f0a,#8a4f00)}
+  .ex-btns button:active{transform:scale(.96)}
+
+  .shop-item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:10px 12px}
+  .shop-item .ic{width:46px;height:46px;border-radius:12px;background:linear-gradient(160deg,#2b1a08,#1a0f05);border:1.5px solid var(--gold);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;color:var(--gold2);flex-shrink:0}
+  .shop-item .info{flex:1;min-width:0}
+  .shop-item .info .n{font-size:14px;font-weight:800}
+  .shop-item .info .p{font-size:11px;color:var(--muted);margin-top:2px}
+  .shop-item .info .p.can{color:var(--green)}
+  .shop-item .info .p.no{color:var(--red)}
+  .shop-item button{border:none;border-radius:10px;padding:9px 14px;font-size:12px;font-weight:800;color:#1a0f05;background:var(--gold);cursor:pointer;flex-shrink:0}
+  .shop-item button:disabled{background:rgba(255,255,255,.08);color:var(--muted);cursor:default}
+  .shop-item.owned{opacity:.7}
+  .shop-item.owned .ic{background:linear-gradient(160deg,#0f3b1e,#08210f);border-color:var(--green);color:var(--green)}
+
+  .history-item{display:flex;justify-content:space-between;padding:8px 0;font-size:12px;border-bottom:1px dashed rgba(255,255,255,.07)}
+  .history-item:last-child{border-bottom:none}
+  .history-item .d{color:var(--muted)}
+
+  .save-input{width:100%;border-radius:12px;padding:12px 14px;font-size:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#fff;outline:none}
+  .save-input:focus{border-color:var(--gold)}
+
+  .save-item{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:10px 12px}
+  .save-item .info{flex:1;min-width:0}
+  .save-item .info .n{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .save-item .info .m{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .save-item .info .m b{color:var(--gold2)}
+  .save-item .info .m i{color:var(--green);font-style:normal}
+  .save-item .btns{display:flex;gap:6px}
+  .save-item .load-btn{border:none;border-radius:10px;padding:8px 12px;font-size:11px;font-weight:800;color:#1a0f05;background:var(--gold);cursor:pointer}
+  .save-item .del-btn{border:none;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:800;color:#fff;background:rgba(239,68,68,.25);border:1px solid rgba(239,68,68,.4);cursor:pointer}
+
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:rgba(20,16,28,.96);border:1px solid rgba(255,255,255,.1);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:50;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.ok{border-color:rgba(34,197,94,.6);box-shadow:0 6px 24px rgba(34,197,94,.25)}
+  .toast.err{border-color:rgba(239,68,68,.6);box-shadow:0 6px 24px rgba(239,68,68,.25)}
+  .empty{text-align:center;color:var(--muted);font-size:12px;padding:14px 0}
+  .storage-badge{display:inline-block;padding:3px 8px;border-radius:8px;font-size:10px;font-weight:800;letter-spacing:.4px;margin-left:6px}
+  .storage-badge.ok{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.35)}
+  .storage-badge.warn{background:rgba(250,204,21,.15);color:#facc15;border:1px solid rgba(250,204,21,.35)}
+  .storage-badge.bad{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.35)}
+
+  #bigChart{width:100%;height:auto;display:block;border-radius:8px;background:rgba(255,255,255,.02)}
+
+  .bg-swatches{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .bg-swatch{width:44px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.15);cursor:pointer;transition:transform .1s,border-color .15s;position:relative}
+  .bg-swatch:active{transform:scale(.92)}
+  .bg-swatch.active{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+  .bg-swatch::after{content:'';position:absolute;inset:0;border-radius:10px}
+  .bg-purple::after{background:linear-gradient(135deg,#7c3aed,#a855f7)}
+  .bg-green::after{background:linear-gradient(135deg,#15803d,#22c55e)}
+  .bg-blue::after{background:linear-gradient(135deg,#1e40af,#3b82f6)}
+  .bg-red::after{background:linear-gradient(135deg,#991b1b,#ef4444)}
+  .bg-pink::after{background:linear-gradient(135deg,#9d174d,#ec4899)}
+  .bg-black::after{background:linear-gradient(135deg,#1a1a1a,#000)}
+  .lang-row{display:flex;gap:8px;margin-top:8px}
+  .lang-row button{flex:1;padding:12px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:var(--card2);color:#c9c9d6;font-weight:800;font-size:13px;cursor:pointer;letter-spacing:.5px;transition:background .15s}
+  .lang-row button.active{background:linear-gradient(135deg,var(--gold),#c26f0a);color:#1a0f05;border-color:transparent}
+
+  .adm-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
+  .adm-grid .btn-secondary{padding:10px 4px;font-size:11px;border-radius:10px}
+  .adm-danger{color:#fca5a5;border-color:rgba(239,68,68,.4)!important}
+  .adm-select{width:96px;padding:12px 8px}
+  .adm-mode-row{display:flex;gap:6px;margin-top:8px}
+  .adm-mode-row button{flex:1;border:none;border-radius:10px;padding:10px 4px;font-size:12px;font-weight:800;background:var(--card2);color:#fff;border:1px solid rgba(255,255,255,.08);cursor:pointer}
+  .adm-mode-row button.active{background:var(--gold);color:#1a0f05;border-color:transparent}
+
+  .toggle-switch{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
+  .toggle-switch input{display:none}
+  .toggle-slider{width:46px;height:26px;border-radius:13px;background:rgba(255,255,255,.15);position:relative;cursor:pointer;transition:background .2s}
+  .toggle-slider::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+  .toggle-switch input:checked + .toggle-slider{background:linear-gradient(135deg,var(--gold),#c26f0a)}
+  .toggle-switch input:checked + .toggle-slider::after{transform:translateX(20px)}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<canvas id="fx"></canvas>
+
+<div id="app">
+  <header class="hud">
+    <div class="wallet-grid">
+      <div class="balance btc"><div class="label">BTC</div><div class="value" id="hudBtc">0</div></div>
+      <div class="balance ton"><div class="label">TON</div><div class="value" id="hudTon">0</div></div>
+      <div class="balance hmstr"><div class="label">HMSTR</div><div class="value" id="hudHmstr">0</div></div>
+      <div class="balance stars"><div class="label">STARS</div><div class="value" id="hudStars">0</div></div>
+      <div class="balance usd"><div class="label">USD</div><div class="value" id="hudUsd">$0</div></div>
+      <div class="balance uah"><div class="label">UAH</div><div class="value" id="hudUah">₴0</div></div>
+      <div class="mult-badge" id="multBadge"><div class="m" id="hudMult">x1</div><div class="t">TAP</div></div>
+    </div>
+  </header>
+
+  <main class="tap-area">
+    <button class="daily-btn" id="dailyBonusBtn" style="display:none" title="Ежедневный бонус">🎁</button>
+
+    <div class="market-row">
+      <div class="m-price">BTC/USD <span id="mPrice">$10 000</span> <span id="mChange" class="up">+0.00%</span></div>
+      <canvas id="mChart" width="180" height="34"></canvas>
+    </div>
+
+    <div class="tap-currency-row" id="tapCurrencyRow">
+      <button data-currency="btc" class="active">₿ BTC</button>
+      <button data-currency="ton">◈ TON</button>
+      <button data-currency="hmstr">🐹 HM</button>
+      <button data-currency="stars">⭐ STR</button>
+      <button data-currency="usd">$ USD</button>
+      <button data-currency="uah">₴ UAH</button>
+    </div>
+
+    <div class="coin-wrap" id="coinWrap">
+      <svg class="coin" id="coin" viewBox="0 0 200 200">
+        <defs>
+          <radialGradient id="g1" cx="35%" cy="30%" r="80%">
+            <stop offset="0%" stop-color="#ffd77a"/>
+            <stop offset="45%" stop-color="#f7931a"/>
+            <stop offset="100%" stop-color="#b35c00"/>
+          </radialGradient>
+          <radialGradient id="g2" cx="35%" cy="30%" r="80%">
+            <stop offset="0%" stop-color="#ffe9a8"/>
+            <stop offset="60%" stop-color="#f7931a"/>
+            <stop offset="100%" stop-color="#7a3f00"/>
+          </radialGradient>
+        </defs>
+
+        <circle cx="100" cy="100" r="92" fill="url(#g1)"/>
+        <circle cx="100" cy="100" r="78" fill="url(#g2)"/>
+        <circle cx="100" cy="100" r="78" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/>
+
+        <text id="coinSymbol" x="100" y="132" text-anchor="middle" font-size="92" font-weight="900" fill="#fff" font-family="Arial, sans-serif">₿</text>
+
+        <g id="coinHamster" style="display:none">
+          <circle cx="68" cy="68" r="16" fill="#fde68a" stroke="#b45309" stroke-width="3"/>
+          <circle cx="68" cy="68" r="8" fill="#fca5a5"/>
+          <circle cx="132" cy="68" r="16" fill="#fde68a" stroke="#b45309" stroke-width="3"/>
+          <circle cx="132" cy="68" r="8" fill="#fca5a5"/>
+          <circle cx="100" cy="108" r="44" fill="#fef3c7" stroke="#b45309" stroke-width="3"/>
+          <ellipse cx="68" cy="118" rx="8" ry="6" fill="#fca5a5" opacity="0.75"/>
+          <ellipse cx="132" cy="118" rx="8" ry="6" fill="#fca5a5" opacity="0.75"/>
+          <circle cx="82" cy="100" r="6.5" fill="#1f2937"/>
+          <circle cx="118" cy="100" r="6.5" fill="#1f2937"/>
+          <circle cx="84" cy="98" r="2.2" fill="#ffffff"/>
+          <circle cx="120" cy="98" r="2.2" fill="#ffffff"/>
+          <ellipse cx="100" cy="112" rx="6" ry="4.5" fill="#f472b6"/>
+          <rect x="94" y="118" width="12" height="9" rx="2" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
+          <line x1="100" y1="118" x2="100" y2="127" stroke="#b45309" stroke-width="1.5"/>
+        </g>
+
+        <g id="coinStar" style="display:none">
+          <polygon points="100,44 118,84 162,84 126,112 140,156 100,132 60,156 74,112 38,84 82,84" fill="#fef3c7" stroke="#b45309" stroke-width="4" stroke-linejoin="round"/>
+          <polygon points="100,68 108,88 130,88 112,102 119,124 100,112 81,124 88,102 70,88 92,88" fill="#fbbf24" opacity="0.8"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="hint" id="hintText">Тапай — получай BTC</div>
+
+    <div class="combo-wrap" id="comboWrap">
+      <div class="combo-text" id="comboText">COMBO ×1.00</div>
+      <div class="combo-bar"><div class="combo-fill" id="comboFill"></div></div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span id="progLabel">До следующего множителя</span>
+        <span id="progValue">$0 / $2 000</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+    </div>
+  </main>
+
+  <nav class="actions">
+    <button class="bank" id="btnBank"><span class="ic">🏦</span><span data-i18n="btn_exchanges">БИРЖИ</span></button>
+    <button class="charts" id="btnCharts"><span class="ic">📊</span><span data-i18n="btn_charts">ГРАФИК</span></button>
+    <button class="shop" id="btnShop"><span class="ic">🛒</span><span data-i18n="btn_shop">МАГАЗИН</span></button>
+    <button class="wdraw" id="btnWithdraw"><span class="ic">💳</span><span data-i18n="btn_withdraw">ВЫВОД</span></button>
+    <button class="saves" id="btnSaves"><span class="ic">💾</span><span data-i18n="btn_saves">СОХР.</span></button>
+    <button class="settings" id="btnSettings"><span class="ic">⚙</span><span data-i18n="btn_settings">НАСТР.</span></button>
+    <button class="admin" id="btnAdmin"><span class="ic">🔑</span><span data-i18n="btn_admin">АДМИН</span></button>
+  </nav>
+</div>
+
+<!-- БИРЖИ -->
+<div class="modal-backdrop" id="modalBank">
+  <div class="modal">
+    <div class="modal-head"><h2 data-i18n="ttl_exchanges">🏦 Биржи и обмен</h2><button data-close>✕</button></div>
+    <div class="modal-body">
+      <div class="row">
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
+          <div><div class="lbl">BTC</div><div class="val gold" id="exBtc" style="font-size:14px">0</div></div>
+          <div><div class="lbl">TON</div><div class="val ton" id="exTon" style="font-size:14px">0</div></div>
+          <div><div class="lbl">HMSTR</div><div class="val hmstr" id="exHmstr" style="font-size:14px">0</div></div>
+          <div><div class="lbl">STARS</div><div class="val stars" id="exStars" style="font-size:14px">0</div></div>
+          <div><div class="lbl">USD</div><div class="val green" id="exUsd" style="font-size:14px">$0</div></div>
+          <div><div class="lbl">UAH</div><div class="val uah" id="exUah" style="font-size:14px">₴0</div></div>
+        </div>
+      </div>
+
+      <div class="tabs" id="exTabs">
+        <button data-tab="btc" class="active">BTC</button>
+        <button data-tab="ton">TON</button>
+        <button data-tab="hmstr">HMSTR</button>
+        <button data-tab="stars">STARS</button>
+        <button data-tab="uah">UAH</button>
+      </div>
+
+      <div id="exchangeList" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+      <div id="uahPanel" style="display:none; flex-direction:column; gap:10px;">
+        <div class="row">
+          <div class="lbl" data-i18n="ex_uah_rate">Курс</div>
+          <div class="val uah">1 USD = 42 UAH</div>
+          <div class="sub" data-i18n="ex_uah_fixed">Фиксированный курс</div>
+        </div>
+        <div class="pct-row" id="uahModes">
+          <button data-mode="usd2uah" class="active">USD → UAH</button>
+          <button data-mode="uah2usd">UAH → USD</button>
+        </div>
+        <div class="sub" id="uahInfo"></div>
+        <div class="pct-row" id="uahPct">
+          <button data-pct="25">25%</button>
+          <button data-pct="50">50%</button>
+          <button data-pct="75">75%</button>
+          <button data-pct="100">MAX</button>
+        </div>
+        <button class="btn-primary" id="btnUahConvert" disabled data-i18n="ex_uah_convert">КОНВЕРТИРОВАТЬ</button>
+      </div>
+
+      <div class="row" id="tradePanel" style="display:none;">
+        <div class="lbl"><span data-i18n="ex_trade_on">Торговля на</span> <span id="tradeExchangeName" style="color:var(--gold2);font-weight:800;">-</span></div>
+        <div class="val gold" id="tradePrice" style="margin-top:6px;">$0</div>
+        <div class="pct-row" id="tradeModes" style="margin-top:8px;">
+          <button data-mode="buy" data-i18n="ex_buy">КУПИТЬ</button>
+          <button data-mode="sell" data-i18n="ex_sell">ПРОДАТЬ</button>
+        </div>
+        <div class="sub" id="tradeInfo" style="margin-top:8px;"></div>
+        <div class="pct-row" id="tradePct" style="margin-top:8px;">
+          <button data-pct="25">25%</button>
+          <button data-pct="50">50%</button>
+          <button data-pct="75">75%</button>
+          <button data-pct="100">MAX</button>
+        </div>
+        <button class="btn-primary" id="btnTradeConfirm" style="margin-top:10px;" disabled>ТОРГОВАТЬ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ГРАФИКИ -->
+<div class="modal-backdrop" id="modalCharts">
+  <div class="modal">
+    <div class="modal-head"><h2 data-i18n="ttl_charts">📊 Графики курсов</h2><button data-close>✕</button></div>
+    <div class="modal-body">
+      <div class="tabs" id="chartsTabs">
+        <button data-chtab="btc" class="active">BTC</button>
+        <button data-chtab="ton">TON</button>
+        <button data-chtab="hmstr">HMSTR</button>
+        <button data-chtab="stars">STARS</button>
+      </div>
+
+      <div class="row">
+        <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px;">
+          <div>
+            <div class="lbl" data-i18n="ch_avg">Средний курс</div>
+            <div class="val" id="chartPrice" style="font-size:22px;">$0</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="lbl" data-i18n="ch_change">Изменение за период</div>
+            <div class="val" id="chartChange" style="font-size:16px;">0%</div>
+          </div>
+        </div>
+        <div class="sub" id="chartRange" style="margin-top:8px;"></div>
+      </div>
+
+      <div style="background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:8px;">
+        <canvas id="bigChart" width="440" height="220"></canvas>
+      </div>
+
+      <div class="sub" style="text-align:center;font-size:11px;" data-i18n="ch_about">График — среднее по 5 биржам, обновляется каждые 1.5 сек</div>
+    </div>
+  </div>
+</div>
+
+<!-- МАГАЗИН -->
+<div class="modal-backdrop" id="modalShop">
+  <div class="modal">
+    <div class="modal-head"><h2 data-i18n="ttl_shop">🛒 Магазин множителей</h2><button data-close>✕</button></div>
+    <div class="modal-body">
+      <div class="row">
+        <div class="lbl" data-i18n="shop_usd_balance">USD (для покупок)</div>
+        <div class="val green" id="shopMoney">$0</div>
+      </div>
+      <div id="shopList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ВЫВОД -->
+<div class="modal-backdrop" id="modalWithdraw">
+  <div class="modal">
+    <div class="modal-head"><h2 data-i18n="ttl_withdraw">💳 Вывод на карту</h2><button data-close>✕</button></div>
+    <div class="modal-body">
+      <div class="row">
+        <div class="lbl" data-i18n="wd_card">Карта</div>
+        <div class="val">•••• 4821</div>
+        <div class="sub" data-i18n="wd_bank_card">Банковская карта</div>
+      </div>
+
+      <div class="pct-row" id="wdrawCurrency">
+        <button data-cur="usd" class="active">USD $</button>
+        <button data-cur="uah">UAH ₴</button>
+      </div>
+
+      <div class="pct-row" id="wdrawMode">
+        <button data-mode="withdraw" class="active" data-i18n="wd_mode_withdraw">ВЫВОД НА КАРТУ</button>
+        <button data-mode="return" data-i18n="wd_mode_return">ВОЗВРАТ С КАРТЫ</button>
+      </div>
+
+      <div class="row">
+        <div class="lbl" id="wdAvailLabel">Доступно к выводу</div>
+        <div class="val green" id="wdrawAvail">$0</div>
+      </div>
+      <div class="row">
+        <div class="lbl" id="wdCardLabel">На карте</div>
+        <div class="val" id="wdrawTotal">$0</div>
+      </div>
+      <div class="pct-row" id="wdrawPct">
+        <button data-pct="25">25%</button>
+        <button data-pct="50">50%</button>
+        <button data-pct="75">75%</button>
+        <button data-pct="100">MAX</button>
+      </div>
+      <button class="btn-primary" id="btnWithdrawNow" disabled>ВЫВЕСТИ НА КАРТУ</button>
+      <div class="row" style="background:transparent;border:none;padding:0 2px;">
+        <div class="lbl" data-i18n="wd_history">История операций</div>
+        <div id="wdrawHistory"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- СОХРАНЕНИЯ -->
+<div class="modal-backdrop" id="modalSaves">
+  <div class="modal">
+    <div class="modal-head"><h2 data-i18n="ttl_saves">💾 Сохранения</h2><button data-close>✕</button></div>
+    <div class="modal-body">
+      <div class="row">
+        <div class="lbl"><span data-i18n="sv_storage">Хранилище</span>: <span id="storageModeBadge" class="storage-badge warn">...</span></div>
+        <div class="sub" id="storageModeHint" style="margin-top:6px;"></div>
+      </div>
+
+      <div class="row">
+        <div class="lbl" data-i18n="sv_create_title">Создать новое сохранение</div>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+          <input class="save-input" id="saveNameInput" placeholder="Название (напр. main, farm)" maxlength="24" autocomplete="off">
+          <button class="btn-primary" id="btnCreateSave" data-i18n="sv_create_btn">СОЗДАТЬ</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="lbl" data-i18n="sv_backup_title">Резервная копия (файл)</div>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+          <button class="btn-secondary" id="btnExport" data-i18n="sv_download">⬇ СКАЧАТЬ ФАЙЛ СОХРАНЕНИЙ</button>
+          <label class="btn-secondary" style="display:block;cursor:pointer;margin:0;" for="fileImport" data-i18n="sv_upload">⬆ ЗАГРУЗИТЬ ФАЙЛ СОХРАНЕНИЙ</label>
+          <input type="file" id="fileImport" accept="application/json,.json" style="display:none">
+        </div>
+      </div>
+
+      <div class="row" style="background:transparent;border:none;padding:0 2px;">
+        <div class="lbl" data-i18n="sv_mine">Мои сохранения</div>
+        <div id="savesList" style="margin-top:8px;display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- НАСТРОЙКИ -->
+<div class="modal-backdrop" id="modalSettings">
+  <div class="modal">
+    <div class="modal-head"><h2 data-i18n="ttl_settings">⚙ Настройки</h2><button data-close>✕</button></div>
+    <div class="modal-body">
+      <div class="row">
+        <div class="lbl" data-i18n="set_bg">Цвет фона</div>
+        <div class="bg-swatches" id="bgSwatches">
+          <div class="bg-swatch bg-purple active" data-bg="purple" title="Purple"></div>
+          <div class="bg-swatch bg-green" data-bg="green" title="Green"></div>
+          <div class="bg-swatch bg-blue" data-bg="blue" title="Blue"></div>
+          <div class="bg-swatch bg-red" data-bg="red" title="Red"></div>
+          <div class="bg-swatch bg-pink" data-bg="pink" title="Pink"></div>
+          <div class="bg-swatch bg-black" data-bg="black" title="Black"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="lbl" data-i18n="set_lang">Язык</div>
+        <div class="lang-row" id="langRow">
+          <button data-lang="ru">РУС</button>
+          <button data-lang="uk">УКР</button>
+          <button data-lang="en">ENG</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="toggle-switch">
+          <span class="lbl" data-i18n="set_sound">Звуки</span>
+          <label>
+            <input type="checkbox" id="soundToggle" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- АДМИН -->
+<div class="modal-backdrop" id="modalAdmin">
+  <div class="modal">
+    <div class="modal-head"><h2>🔑 Админ-панель</h2><button data-close>✕</button></div>
+    <div class="modal-body">
+      <div id="adminLock">
+        <div class="row">
+          <div class="lbl">Введите ключ доступа</div>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+            <input class="save-input" id="adminKeyInput" placeholder="Ключ..." maxlength="32" autocomplete="off">
+            <button class="btn-primary" id="btnAdminUnlock">ВОЙТИ</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="adminPanel" style="display:none; flex-direction:column; gap:12px;">
+        <div class="row">
+          <div class="lbl">Текущие балансы</div>
+          <div class="sub" id="admBalances" style="margin-top:6px; line-height:1.6; color:#fff; font-size:12px;"></div>
+        </div>
+
+        <div class="row">
+          <div class="lbl">Выдать валюту</div>
+          <div class="adm-grid">
+            <button class="btn-secondary" data-adm-add="btc" data-adm-amt="1">+1 BTC</button>
+            <button class="btn-secondary" data-adm-add="btc" data-adm-amt="10">+10 BTC</button>
+            <button class="btn-secondary" data-adm-add="btc" data-adm-amt="100">+100 BTC</button>
+            <button class="btn-secondary" data-adm-add="ton" data-adm-amt="100">+100 TON</button>
+            <button class="btn-secondary" data-adm-add="ton" data-adm-amt="1000">+1k TON</button>
+            <button class="btn-secondary" data-adm-add="ton" data-adm-amt="10000">+10k TON</button>
+            <button class="btn-secondary" data-adm-add="hmstr" data-adm-amt="1000">+1k HM</button>
+            <button class="btn-secondary" data-adm-add="hmstr" data-adm-amt="100000">+100k HM</button>
+            <button class="btn-secondary" data-adm-add="hmstr" data-adm-amt="1000000">+1M HM</button>
+            <button class="btn-secondary" data-adm-add="stars" data-adm-amt="100">+100 ⭐</button>
+            <button class="btn-secondary" data-adm-add="stars" data-adm-amt="1000">+1k ⭐</button>
+            <button class="btn-secondary" data-adm-add="stars" data-adm-amt="10000">+10k ⭐</button>
+            <button class="btn-secondary" data-adm-add="usd" data-adm-amt="1000">+$1k</button>
+            <button class="btn-secondary" data-adm-add="usd" data-adm-amt="100000">+$100k</button>
+            <button class="btn-secondary" data-adm-add="usd" data-adm-amt="10000000">+$10M</button>
+            <button class="btn-secondary" data-adm-add="uah" data-adm-amt="10000">+₴10k</button>
+            <button class="btn-secondary" data-adm-add="uah" data-adm-amt="1000000">+₴1M</button>
+            <button class="btn-secondary" data-adm-add="uah" data-adm-amt="100000000">+₴100M</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="lbl">Своя сумма / точное значение</div>
+          <div class="adm-mode-row" id="admModeRow">
+            <button data-adm-mode="add" class="active">ДОБАВИТЬ</button>
+            <button data-adm-mode="set">УСТАНОВИТЬ</button>
+          </div>
+          <div style="margin-top:8px; display:flex; gap:6px;">
+            <input class="save-input" id="adminCustomAmt" placeholder="Число" inputmode="numeric" style="flex:1;">
+            <select id="adminCustomCur" class="save-input adm-select">
+              <option value="btc">BTC</option>
+              <option value="ton">TON</option>
+              <option value="hmstr">HM</option>
+              <option value="stars">⭐</option>
+              <option value="usd">USD</option>
+              <option value="uah">UAH</option>
+            </select>
+          </div>
+          <button class="btn-primary" id="btnAdminCustom" style="margin-top:8px;">ПРИМЕНИТЬ</button>
+        </div>
+
+        <div class="row">
+          <div class="lbl">Множитель</div>
+          <div class="adm-grid" style="grid-template-columns:1fr 1fr 1fr;">
+            <button class="btn-secondary" data-adm-mult="2">x2</button>
+            <button class="btn-secondary" data-adm-mult="5">x5</button>
+            <button class="btn-secondary" data-adm-mult="10">x10</button>
+            <button class="btn-secondary" data-adm-mult="25">x25</button>
+            <button class="btn-secondary" data-adm-mult="100">x100</button>
+            <button class="btn-secondary" data-adm-mult="1000">x1000</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="lbl">Опасное</div>
+          <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+            <button class="btn-secondary" id="btnAdminUnlockAll">Разблокировать все множители + MAX</button>
+            <button class="btn-secondary adm-danger" id="btnAdminReset">Сбросить всё (обнулить)</button>
+          </div>
+        </div>
+
+        <div class="row" style="background:transparent;border:none;padding:0 2px;">
+          <button class="btn-secondary" id="btnAdminLock">Выйти из панели</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+//  Bitcoin Tapper — Ultimate Edition
+//  BTC / TON / HMSTR / STARS / USD / UAH
+//  Combo · Sound · Daily · Animated BG · 5 Exchanges · Charts
+//  Settings (lang + bg + sound) · Card withdraw/return · Saves
+//  Admin (key: 123)
+//  by tiffanyprompt
+// ============================================================
+
+const AUTOSAVE_KEY = 'bt_autosave';
+const SAVE_PREFIX = 'bt_save_';
+const REGISTRY_KEY = 'bt_saves_registry';
+const UAH_RATE = 42;
+const ADMIN_KEY = '123';
+const ADMIN_SESSION_KEY = 'bt_admin_unlocked';
+const DAILY_COOLDOWN = 24 * 3600 * 1000;
+
+const BASE_TAP_BY_ASSET = {
+  btc: 0.001, ton: 0.1, hmstr: 1, stars: 1, usd: 1, uah: 10,
+};
+
+const MULTIPLIERS = [
+  { mult: 2,     price: 2000        },
+  { mult: 3,     price: 10000       },
+  { mult: 4,     price: 50000       },
+  { mult: 5,     price: 200000      },
+  { mult: 25,    price: 1500000     },
+  { mult: 100,   price: 10000000    },
+  { mult: 500,   price: 30000000    },
+  { mult: 1000,  price: 100000000   },
+  { mult: 5000,  price: 500000000   },
+  { mult: 10000, price: 1000000000  },
+];
+
+const EXCHANGES = [
+  { id:'binance', name:'Binance',
+    btc:{base:10000, min:5000, max:23000, mean:12000, vol:0.014, trendChance:0.12, jumpChance:0.04, jumpScale:0.04},
+    ton:{base:5.20, min:1.5, max:12, mean:5.5, vol:0.025, trendChance:0.16, jumpChance:0.06, jumpScale:0.07},
+    hmstr:{base:0.0150, min:0.003, max:0.08, mean:0.02, vol:0.045, trendChance:0.20, jumpChance:0.09, jumpScale:0.15},
+    stars:{base:0.0200, min:0.010, max:0.05, mean:0.025, vol:0.030, trendChance:0.18, jumpChance:0.06, jumpScale:0.10}
+  },
+  { id:'bybit', name:'Bybit',
+    btc:{base:9500,  min:4800, max:22000, mean:11500, vol:0.018, trendChance:0.14, jumpChance:0.05, jumpScale:0.05},
+    ton:{base:5.05, min:1.4, max:11.5, mean:5.3, vol:0.028, trendChance:0.18, jumpChance:0.07, jumpScale:0.08},
+    hmstr:{base:0.0142, min:0.0025, max:0.075, mean:0.018, vol:0.05, trendChance:0.22, jumpChance:0.10, jumpScale:0.16},
+    stars:{base:0.0190, min:0.0095, max:0.048, mean:0.024, vol:0.032, trendChance:0.20, jumpChance:0.07, jumpScale:0.11}
+  },
+  { id:'okx',     name:'OKX',
+    btc:{base:10500, min:5200, max:24000, mean:12500, vol:0.012, trendChance:0.10, jumpChance:0.03, jumpScale:0.03},
+    ton:{base:5.40, min:1.6, max:12.5, mean:5.7, vol:0.022, trendChance:0.14, jumpChance:0.05, jumpScale:0.06},
+    hmstr:{base:0.0160, min:0.003, max:0.085, mean:0.021, vol:0.042, trendChance:0.18, jumpChance:0.08, jumpScale:0.14},
+    stars:{base:0.0210, min:0.0105, max:0.052, mean:0.026, vol:0.028, trendChance:0.16, jumpChance:0.05, jumpScale:0.09}
+  },
+  { id:'kucoin',  name:'KuCoin',
+    btc:{base:9800,  min:5000, max:22500, mean:11800, vol:0.016, trendChance:0.13, jumpChance:0.045, jumpScale:0.045},
+    ton:{base:5.15, min:1.45, max:11.8, mean:5.4, vol:0.026, trendChance:0.16, jumpChance:0.06, jumpScale:0.07},
+    hmstr:{base:0.0155, min:0.0028, max:0.08, mean:0.019, vol:0.048, trendChance:0.21, jumpChance:0.09, jumpScale:0.15},
+    stars:{base:0.0205, min:0.0102, max:0.051, mean:0.0255, vol:0.029, trendChance:0.17, jumpChance:0.06, jumpScale:0.10}
+  },
+  { id:'gate',    name:'Gate.io',
+    btc:{base:10200, min:5100, max:23500, mean:12200, vol:0.015, trendChance:0.11, jumpChance:0.04, jumpScale:0.04},
+    ton:{base:5.30, min:1.55, max:12.2, mean:5.6, vol:0.024, trendChance:0.15, jumpChance:0.05, jumpScale:0.065},
+    hmstr:{base:0.0148, min:0.0027, max:0.078, mean:0.019, vol:0.047, trendChance:0.20, jumpChance:0.085, jumpScale:0.145},
+    stars:{base:0.0195, min:0.0098, max:0.049, mean:0.0245, vol:0.031, trendChance:0.19, jumpChance:0.07, jumpScale:0.105}
+  },
+];
+
+const BG_PRESETS = {
+  purple: 'radial-gradient(900px 700px at 50% -5%,rgba(247,147,26,.20),transparent 60%),radial-gradient(700px 500px at 100% 110%,rgba(0,152,234,.16),transparent 60%),#0a0710',
+  green:  'radial-gradient(900px 700px at 50% -5%,rgba(34,197,94,.22),transparent 60%),radial-gradient(700px 500px at 100% 110%,rgba(16,185,129,.16),transparent 60%),#05100a',
+  blue:   'radial-gradient(900px 700px at 50% -5%,rgba(59,130,246,.22),transparent 60%),radial-gradient(700px 500px at 100% 110%,rgba(99,102,241,.16),transparent 60%),#050818',
+  red:    'radial-gradient(900px 700px at 50% -5%,rgba(239,68,68,.22),transparent 60%),radial-gradient(700px 500px at 100% 110%,rgba(220,38,38,.16),transparent 60%),#100506',
+  pink:   'radial-gradient(900px 700px at 50% -5%,rgba(236,72,153,.22),transparent 60%),radial-gradient(700px 500px at 100% 110%,rgba(168,85,247,.16),transparent 60%),#0a0510',
+  black:  'radial-gradient(900px 700px at 50% -5%,rgba(255,255,255,.04),transparent 60%),#000000',
+};
+
+const BG_ORB_COLORS = [
+  [247,147,26], [0,152,234], [139,92,246], [236,72,153], [34,197,94]
+];
+
+// ============================================================
+// i18n
+// ============================================================
+const I18N = {
+  ru: {
+    btn_exchanges: 'БИРЖИ', btn_charts: 'ГРАФИК', btn_shop: 'МАГАЗИН',
+    btn_withdraw: 'ВЫВОД', btn_saves: 'СОХР.', btn_settings: 'НАСТР.', btn_admin: 'АДМИН',
+    ttl_settings: '⚙ Настройки', ttl_exchanges: '🏦 Биржи и обмен',
+    ttl_charts: '📊 Графики курсов', ttl_shop: '🛒 Магазин множителей',
+    ttl_withdraw: '💳 Вывод на карту', ttl_saves: '💾 Сохранения',
+    set_bg: 'Цвет фона', set_lang: 'Язык', set_sound: 'Звуки',
+    tap_get: 'Тапай — получай', tap_per_tap: 'за тап',
+    shop_usd_balance: 'USD (для покупок)', shop_multiplier: 'Множитель тапа',
+    shop_price: 'Цена', shop_buy: 'КУПИТЬ', shop_owned: 'КУПЛЕН',
+    shop_active: 'АКТИВЕН', shop_locked: 'ЗАБЛОКИРОВАНО',
+    shop_first_prev: 'сначала купи предыдущий',
+    wd_card: 'Карта', wd_bank_card: 'Банковская карта',
+    wd_mode_withdraw: 'ВЫВОД НА КАРТУ', wd_mode_return: 'ВОЗВРАТ С КАРТЫ',
+    wd_avail_withdraw: 'Доступно к выводу', wd_avail_return: 'Доступно к возврату',
+    wd_on_card: 'На карте', wd_balance: 'На балансе',
+    wd_withdraw_btn: 'ВЫВЕСТИ', wd_return_btn: 'ВЕРНУТЬ',
+    wd_to_card: 'НА КАРТУ', wd_from_card: 'С КАРТЫ',
+    wd_history: 'История операций', wd_empty: 'Операций ещё не было',
+    ex_trade_on: 'Торговля на', ex_buy: 'КУПИТЬ', ex_sell: 'ПРОДАТЬ',
+    ex_spend: 'Потратишь', ex_get: 'Получишь', ex_sell_get: 'Продашь',
+    ex_uah_rate: 'Курс', ex_uah_fixed: 'Фиксированный курс',
+    ex_uah_convert: 'КОНВЕРТИРОВАТЬ',
+    ch_avg: 'Средний курс', ch_change: 'Изменение за период',
+    ch_min: 'Мин', ch_max: 'Макс', ch_period: 'Период ~90 сек',
+    ch_about: 'График — среднее по 5 биржам, обновляется каждые 1.5 сек',
+    sv_storage: 'Хранилище', sv_create_title: 'Создать новое сохранение',
+    sv_create_btn: 'СОЗДАТЬ', sv_backup_title: 'Резервная копия (файл)',
+    sv_download: '⬇ СКАЧАТЬ ФАЙЛ СОХРАНЕНИЙ', sv_upload: '⬆ ЗАГРУЗИТЬ ФАЙЛ СОХРАНЕНИЙ',
+    sv_mine: 'Мои сохранения', sv_load: 'ЗАГРУЗИТЬ',
+    sv_empty: 'Сохранений пока нет. Создай первое сверху или импортируй файл.',
+    sv_placeholder: 'Название (напр. main, farm)',
+    prog_label: 'До следующего множителя', prog_max: 'Максимум достигнут',
+    prog_max_done: 'x10000 куплен',
+  },
+  uk: {
+    btn_exchanges: 'БІРЖІ', btn_charts: 'ГРАФІК', btn_shop: 'МАГАЗИН',
+    btn_withdraw: 'ВИВІД', btn_saves: 'ЗБЕР.', btn_settings: 'НАЛАШТ.', btn_admin: 'АДМІН',
+    ttl_settings: '⚙ Налаштування', ttl_exchanges: '🏦 Біржі та обмін',
+    ttl_charts: '📊 Графіки курсів', ttl_shop: '🛒 Магазин множників',
+    ttl_withdraw: '💳 Вивід на картку', ttl_saves: '💾 Збереження',
+    set_bg: 'Колір фону', set_lang: 'Мова', set_sound: 'Звуки',
+    tap_get: 'Тапай — отримуй', tap_per_tap: 'за тап',
+    shop_usd_balance: 'USD (для покупок)', shop_multiplier: 'Множник тапу',
+    shop_price: 'Ціна', shop_buy: 'КУПИТИ', shop_owned: 'КУПЛЕНО',
+    shop_active: 'АКТИВНИЙ', shop_locked: 'ЗАБЛОКОВАНО',
+    shop_first_prev: 'спочатку купи попередній',
+    wd_card: 'Картка', wd_bank_card: 'Банківська картка',
+    wd_mode_withdraw: 'ВИВІД НА КАРТКУ', wd_mode_return: 'ПОВЕРНЕННЯ З КАРТКИ',
+    wd_avail_withdraw: 'Доступно до виводу', wd_avail_return: 'Доступно до повернення',
+    wd_on_card: 'На картці', wd_balance: 'На балансі',
+    wd_withdraw_btn: 'ВИВЕСТИ', wd_return_btn: 'ПОВЕРНУТИ',
+    wd_to_card: 'НА КАРТКУ', wd_from_card: 'З КАРТКИ',
+    wd_history: 'Історія операцій', wd_empty: 'Операцій ще не було',
+    ex_trade_on: 'Торгівля на', ex_buy: 'КУПИТИ', ex_sell: 'ПРОДАТИ',
+    ex_spend: 'Витратиш', ex_get: 'Отримаєш', ex_sell_get: 'Продаси',
+    ex_uah_rate: 'Курс', ex_uah_fixed: 'Фіксований курс',
+    ex_uah_convert: 'КОНВЕРТУВАТИ',
+    ch_avg: 'Середній курс', ch_change: 'Зміна за період',
+    ch_min: 'Мін', ch_max: 'Макс', ch_period: 'Період ~90 сек',
+    ch_about: 'Графік — середнє по 5 біржах, оновлюється кожні 1.5 сек',
+    sv_storage: 'Сховище', sv_create_title: 'Створити нове збереження',
+    sv_create_btn: 'СТВОРИТИ', sv_backup_title: 'Резервна копія (файл)',
+    sv_download: '⬇ ЗАВАНТАЖИТИ ФАЙЛ ЗБЕРЕЖЕНЬ', sv_upload: '⬆ ЗАВАНТАЖИТИ ФАЙЛ ЗБЕРЕЖЕНЬ',
+    sv_mine: 'Мої збереження', sv_load: 'ЗАВАНТАЖИТИ',
+    sv_empty: 'Збережень ще немає. Створи перше зверху або імпортуй файл.',
+    sv_placeholder: 'Назва (напр. main, farm)',
+    prog_label: 'До наступного множника', prog_max: 'Максимум досягнуто',
+    prog_max_done: 'x10000 куплено',
+  },
+  en: {
+    btn_exchanges: 'EXCHANGES', btn_charts: 'CHARTS', btn_shop: 'SHOP',
+    btn_withdraw: 'WITHDRAW', btn_saves: 'SAVES', btn_settings: 'SETTINGS', btn_admin: 'ADMIN',
+    ttl_settings: '⚙ Settings', ttl_exchanges: '🏦 Exchanges & Trade',
+    ttl_charts: '📊 Price Charts', ttl_shop: '🛒 Multiplier Shop',
+    ttl_withdraw: '💳 Card Withdraw', ttl_saves: '💾 Saves',
+    set_bg: 'Background color', set_lang: 'Language', set_sound: 'Sound',
+    tap_get: 'Tap to get', tap_per_tap: 'per tap',
+    shop_usd_balance: 'USD (for purchases)', shop_multiplier: 'Tap multiplier',
+    shop_price: 'Price', shop_buy: 'BUY', shop_owned: 'OWNED',
+    shop_active: 'ACTIVE', shop_locked: 'LOCKED',
+    shop_first_prev: 'buy previous first',
+    wd_card: 'Card', wd_bank_card: 'Bank card',
+    wd_mode_withdraw: 'WITHDRAW TO CARD', wd_mode_return: 'RETURN FROM CARD',
+    wd_avail_withdraw: 'Available to withdraw', wd_avail_return: 'Available to return',
+    wd_on_card: 'On card', wd_balance: 'On balance',
+    wd_withdraw_btn: 'WITHDRAW', wd_return_btn: 'RETURN',
+    wd_to_card: 'TO CARD', wd_from_card: 'FROM CARD',
+    wd_history: 'Operation history', wd_empty: 'No operations yet',
+    ex_trade_on: 'Trading on', ex_buy: 'BUY', ex_sell: 'SELL',
+    ex_spend: 'You spend', ex_get: 'You get', ex_sell_get: 'You sell',
+    ex_uah_rate: 'Rate', ex_uah_fixed: 'Fixed rate',
+    ex_uah_convert: 'CONVERT',
+    ch_avg: 'Average price', ch_change: 'Change over period',
+    ch_min: 'Min', ch_max: 'Max', ch_period: 'Period ~90 sec',
+    ch_about: 'Chart — average across 5 exchanges, updates every 1.5 sec',
+    sv_storage: 'Storage', sv_create_title: 'Create new save',
+    sv_create_btn: 'CREATE', sv_backup_title: 'Backup (file)',
+    sv_download: '⬇ DOWNLOAD SAVES FILE', sv_upload: '⬆ UPLOAD SAVES FILE',
+    sv_mine: 'My saves', sv_load: 'LOAD',
+    sv_empty: 'No saves yet. Create first above or import a file.',
+    sv_placeholder: 'Name (e.g. main, farm)',
+    prog_label: 'Next multiplier in', prog_max: 'Maximum reached',
+    prog_max_done: 'x10000 owned',
+  },
+};
+
+function t(key) {
+  const lang = (state && state.lang) || 'ru';
+  const dict = I18N[lang] || I18N.ru;
+  return dict[key] || I18N.ru[key] || key;
+}
+
+// ============================================================
+// State
+// ============================================================
+let state = {
+  btc: 0, ton: 0, hmstr: 0, stars: 0, money: 0, uah: 0,
+  tapAsset: 'btc',
+  multiplier: 1, owned: [1],
+  cardUsd: 0, cardUah: 0,
+  history: [], historyUah: [],
+  lang: 'ru',
+  bgColor: 'purple',
+  sound: true,
+  dailyLastClaim: 0,
+};
+
+let combo = 0;
+let comboLastTap = 0;
+
+// ============================================================
+// Sound
+// ============================================================
+let audioCtx = null;
+function playSound(type) {
+  if (!state.sound) return;
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === 'tap') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(700 + Math.random() * 200, now);
+      osc.frequency.exponentialRampToValueAtTime(1200 + Math.random() * 200, now + 0.05);
+      gain.gain.setValueAtTime(0.05, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.start(now); osc.stop(now + 0.1);
+    } else if (type === 'combo') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1000, now);
+      osc.frequency.exponentialRampToValueAtTime(1800, now + 0.08);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.start(now); osc.stop(now + 0.15);
+    } else if (type === 'buy') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(400, now);
+      osc.frequency.exponentialRampToValueAtTime(900, now + 0.1);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.start(now); osc.stop(now + 0.19);
+    } else if (type === 'error') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(200, now);
+      osc.frequency.exponentialRampToValueAtTime(80, now + 0.15);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.start(now); osc.stop(now + 0.21);
+    } else if (type === 'claim') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523, now);
+      osc.frequency.setValueAtTime(659, now + 0.09);
+      osc.frequency.setValueAtTime(784, now + 0.18);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.start(now); osc.stop(now + 0.36);
+    }
+  } catch(e) {}
+}
+
+// ============================================================
+// Background orbs
+// ============================================================
+const bgCanvas = document.getElementById('bg');
+const bgCtx = bgCanvas.getContext('2d');
+let bgW = 0, bgH = 0, bgDpr = Math.min(window.devicePixelRatio || 1, 2);
+let bgOrbs = [];
+
+function initBg() {
+  bgW = innerWidth; bgH = innerHeight;
+  bgCanvas.width = bgW * bgDpr; bgCanvas.height = bgH * bgDpr;
+  bgCanvas.style.width = bgW + 'px'; bgCanvas.style.height = bgH + 'px';
+  bgCtx.setTransform(bgDpr, 0, 0, bgDpr, 0, 0);
+  bgOrbs = [];
+  for (let i = 0; i < 5; i++) {
+    bgOrbs.push({
+      x: Math.random() * bgW,
+      y: Math.random() * bgH,
+      r: 220 + Math.random() * 200,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
+      col: BG_ORB_COLORS[i % BG_ORB_COLORS.length],
+    });
+  }
+}
+
+function drawBg(dt) {
+  bgCtx.clearRect(0, 0, bgW, bgH);
+  for (const o of bgOrbs) {
+    o.x += o.vx * dt * 60;
+    o.y += o.vy * dt * 60;
+    if (o.x < -o.r) o.x = bgW + o.r;
+    if (o.x > bgW + o.r) o.x = -o.r;
+    if (o.y < -o.r) o.y = bgH + o.r;
+    if (o.y > bgH + o.r) o.y = -o.r;
+    const g = bgCtx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r);
+    g.addColorStop(0, `rgba(${o.col[0]},${o.col[1]},${o.col[2]},0.12)`);
+    g.addColorStop(1, `rgba(${o.col[0]},${o.col[1]},${o.col[2]},0)`);
+    bgCtx.fillStyle = g;
+    bgCtx.beginPath();
+    bgCtx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+    bgCtx.fill();
+  }
+}
+
+// ============================================================
+// Markets
+// ============================================================
+let markets = [];
+let marketAcc = 0;
+
+function makeMarket(exchangeId, exchangeName, asset, cfg) {
+  return {
+    exchangeId, exchangeName, asset,
+    base: cfg.base, min: cfg.min, max: cfg.max, mean: cfg.mean, vol: cfg.vol,
+    trendChance: cfg.trendChance, jumpChance: cfg.jumpChance, jumpScale: cfg.jumpScale,
+    price: cfg.base, prevPrice: cfg.base,
+    history: Array(40).fill(cfg.base), trend: 0,
+  };
+}
+
+function initMarkets() {
+  markets = [];
+  for (const ex of EXCHANGES) {
+    markets.push(makeMarket(ex.id, ex.name, 'btc', ex.btc));
+    markets.push(makeMarket(ex.id, ex.name, 'ton', ex.ton));
+    markets.push(makeMarket(ex.id, ex.name, 'hmstr', ex.hmstr));
+    markets.push(makeMarket(ex.id, ex.name, 'stars', ex.stars));
+  }
+}
+
+function getMarket(exchangeId, asset) {
+  return markets.find(m => m.exchangeId === exchangeId && m.asset === asset) || null;
+}
+
+function tickAllMarkets(dt) {
+  marketAcc += dt;
+  if (marketAcc < 1.5) return;
+  marketAcc = 0;
+  for (const m of markets) {
+    m.prevPrice = m.price;
+    if (Math.random() < m.trendChance) m.trend = (Math.random() * 2 - 1) * 0.01;
+    const noise = (Math.random() * 2 - 1) * m.vol;
+    const revert = (m.mean - m.price) / m.mean * 0.003;
+    let change = m.trend + noise + revert;
+    if (Math.random() < m.jumpChance) change += (Math.random() * 2 - 1) * m.jumpScale;
+    m.price *= (1 + change);
+    m.price = Math.max(m.min, Math.min(m.max, m.price));
+    m.history.push(m.price);
+    if (m.history.length > 60) m.history.shift();
+  }
+  scheduleAutosave();
+}
+
+function avgPriceFor(asset) {
+  const list = markets.filter(m => m.asset === asset);
+  if (!list.length) return 0;
+  return list.reduce((s, m) => s + m.price, 0) / list.length;
+}
+function avgPrevFor(asset) {
+  const list = markets.filter(m => m.asset === asset);
+  if (!list.length) return 0;
+  return list.reduce((s, m) => s + m.prevPrice, 0) / list.length;
+}
+function avgHistoryFor(asset) {
+  const list = markets.filter(m => m.asset === asset);
+  if (!list.length) return [];
+  const len = list[0].history.length;
+  const out = new Array(len).fill(0);
+  for (const m of list) for (let i = 0; i < len; i++) out[i] += m.history[i] || 0;
+  for (let i = 0; i < len; i++) out[i] /= list.length;
+  return out;
+}
+
+// ============================================================
+// Storage
+// ============================================================
+const Storage = (function(){
+  let mode = 'unknown';
+  const mem = new Map();
+  let idb = null;
+
+  function parseCookies() {
+    const out = {};
+    try {
+      document.cookie.split(';').forEach(pair => {
+        const idx = pair.indexOf('=');
+        if (idx === -1) return;
+        const k = pair.slice(0, idx).trim();
+        const v = pair.slice(idx + 1).trim();
+        try { out[decodeURIComponent(k)] = decodeURIComponent(v); } catch(e) {}
+      });
+    } catch(e) {}
+    return out;
+  }
+  function setCookie(name, value, days) {
+    const d = days === undefined ? 365 : days;
+    const maxAge = Math.floor(d * 86400);
+    document.cookie = encodeURIComponent(name) + '=' + encodeURIComponent(value) + '; path=/; max-age=' + maxAge;
+  }
+  function openIDB() {
+    return new Promise((res, rej) => {
+      let req;
+      try { req = indexedDB.open('bt_tapper_db', 1); } catch(e) { rej(e); return; }
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        try { if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv'); } catch(e) {}
+      };
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error || new Error('idb open error'));
+      req.onblocked = () => rej(new Error('idb blocked'));
+    });
+  }
+  function idbOp(op, key, val) {
+    return new Promise((res, rej) => {
+      try {
+        const tx = idb.transaction('kv', op === 'get' ? 'readonly' : 'readwrite');
+        const store = tx.objectStore('kv');
+        let r;
+        if (op === 'get') r = store.get(key);
+        else if (op === 'set') r = store.put(val, key);
+        else if (op === 'del') r = store.delete(key);
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      } catch(e) { rej(e); }
+    });
+  }
+
+  async function detect() {
+    try { localStorage.setItem('__bt_test', '1'); localStorage.removeItem('__bt_test'); mode = 'local'; return mode; } catch(e) {}
+    try {
+      document.cookie = '__bt_test=1; path=/; max-age=60';
+      if (document.cookie.indexOf('__bt_test=1') !== -1) {
+        document.cookie = '__bt_test=; path=/; max-age=0';
+        mode = 'cookie'; return mode;
+      }
+    } catch(e) {}
+    try {
+      idb = await openIDB();
+      await idbOp('set', '__bt_test', '1');
+      const v = await idbOp('get', '__bt_test');
+      await idbOp('del', '__bt_test');
+      if (v === '1') { mode = 'idb'; return mode; }
+    } catch(e) {}
+    mode = 'memory'; return mode;
+  }
+
+  async function get(key) {
+    if (mode === 'local') { try { return localStorage.getItem(key); } catch(e) { return null; } }
+    if (mode === 'cookie') { const c = parseCookies(); return Object.prototype.hasOwnProperty.call(c, key) ? c[key] : null; }
+    if (mode === 'idb') { try { const v = await idbOp('get', key); return v === undefined ? null : v; } catch(e) { return null; } }
+    return mem.has(key) ? mem.get(key) : null;
+  }
+  async function set(key, val) {
+    if (mode === 'local') { try { localStorage.setItem(key, val); return true; } catch(e) { return false; } }
+    if (mode === 'cookie') { try { setCookie(key, val); return true; } catch(e) { return false; } }
+    if (mode === 'idb') { try { await idbOp('set', key, val); return true; } catch(e) { return false; } }
+    mem.set(key, val); return true;
+  }
+  async function del(key) {
+    if (mode === 'local') { try { localStorage.removeItem(key); } catch(e) {} return; }
+    if (mode === 'cookie') { try { setCookie(key, '', -1); } catch(e) {} return; }
+    if (mode === 'idb') { try { await idbOp('del', key); } catch(e) {} return; }
+    mem.delete(key);
+  }
+
+  return { detect, get, set, del, getMode: () => mode };
+})();
+
+// ============================================================
+// Autosave
+// ============================================================
+let autosaveTimer = null;
+function scheduleAutosave() {
+  if (autosaveTimer) clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(async () => {
+    autosaveTimer = null;
+    try { await Storage.set(AUTOSAVE_KEY, JSON.stringify(snapshotState())); } catch(e) {}
+  }, 250);
+}
+async function flushAutosave() {
+  if (autosaveTimer) { clearTimeout(autosaveTimer); autosaveTimer = null; }
+  try { await Storage.set(AUTOSAVE_KEY, JSON.stringify(snapshotState())); } catch(e) {}
+}
+
+function snapshotState() {
+  return {
+    btc: state.btc, ton: state.ton, hmstr: state.hmstr, stars: state.stars,
+    money: state.money, uah: state.uah,
+    tapAsset: state.tapAsset,
+    multiplier: state.multiplier, owned: state.owned.slice(),
+    cardUsd: state.cardUsd, cardUah: state.cardUah,
+    history: state.history.slice(-40), historyUah: state.historyUah.slice(-40),
+    lang: state.lang, bgColor: state.bgColor,
+    sound: state.sound,
+    dailyLastClaim: state.dailyLastClaim,
+    exchanges: markets.map(m => ({ exchangeId: m.exchangeId, asset: m.asset, price: m.price })),
+  };
+}
+
+function applySnapshot(d) {
+  if (!d || typeof d !== 'object') return;
+  if (typeof d.btc === 'number') state.btc = d.btc;
+  if (typeof d.ton === 'number') state.ton = d.ton;
+  if (typeof d.hmstr === 'number') state.hmstr = d.hmstr;
+  if (typeof d.stars === 'number') state.stars = d.stars;
+  if (typeof d.money === 'number') state.money = d.money;
+  if (typeof d.uah === 'number') state.uah = d.uah;
+  if (typeof d.tapAsset === 'string' && ['btc','ton','hmstr','stars','usd','uah'].includes(d.tapAsset)) state.tapAsset = d.tapAsset;
+  if (typeof d.multiplier === 'number') state.multiplier = d.multiplier;
+  if (Array.isArray(d.owned)) state.owned = d.owned.slice();
+  if (typeof d.cardUsd === 'number') state.cardUsd = d.cardUsd;
+  if (typeof d.cardUah === 'number') state.cardUah = d.cardUah;
+  if (typeof d.withdrawn === 'number' && typeof d.cardUsd !== 'number') state.cardUsd = d.withdrawn;
+  if (typeof d.withdrawnUah === 'number' && typeof d.cardUah !== 'number') state.cardUah = d.withdrawnUah;
+  if (Array.isArray(d.history)) state.history = d.history.slice();
+  if (Array.isArray(d.historyUah)) state.historyUah = d.historyUah.slice();
+  if (typeof d.lang === 'string' && ['ru','uk','en'].includes(d.lang)) state.lang = d.lang;
+  if (typeof d.bgColor === 'string' && BG_PRESETS[d.bgColor]) state.bgColor = d.bgColor;
+  if (typeof d.sound === 'boolean') state.sound = d.sound;
+  if (typeof d.dailyLastClaim === 'number') state.dailyLastClaim = d.dailyLastClaim;
+
+  if (Array.isArray(d.exchanges)) {
+    for (const ex of d.exchanges) {
+      let eid = ex.exchangeId || ex.id;
+      let asset = ex.asset || 'btc';
+      if (typeof ex.price !== 'number') continue;
+      const m = getMarket(eid, asset);
+      if (m) {
+        m.price = Math.max(m.min, Math.min(m.max, ex.price));
+        m.prevPrice = m.price;
+        m.history = Array(40).fill(m.price);
+      }
+    }
+  }
+}
+
+async function loadAutosave() {
+  const raw = await Storage.get(AUTOSAVE_KEY);
+  if (!raw) return;
+  try { applySnapshot(JSON.parse(raw)); } catch(e) {}
+}
+
+// ============================================================
+// Named saves
+// ============================================================
+function saveKeyFor(name) { return SAVE_PREFIX + encodeURIComponent(name); }
+
+async function getRegistry() {
+  const raw = await Storage.get(REGISTRY_KEY);
+  if (!raw) return [];
+  try { const a = JSON.parse(raw); return Array.isArray(a) ? a : []; } catch(e) { return []; }
+}
+async function setRegistry(arr) { await Storage.set(REGISTRY_KEY, JSON.stringify(arr)); }
+
+async function createNamedSave(name) {
+  const clean = (name || '').trim();
+  if (!clean) { toast('Введи имя сохранения', 'err'); return null; }
+  if (clean.length > 24) { toast('Слишком длинное имя', 'err'); return null; }
+  const reg = await getRegistry();
+  const existed = reg.includes(clean);
+  const ok = await Storage.set(saveKeyFor(clean), JSON.stringify({ ...snapshotState(), savedAt: Date.now() }));
+  if (!ok) { toast('Не удалось записать в хранилище', 'err'); return null; }
+  if (!existed) { reg.push(clean); await setRegistry(reg); }
+  return existed ? 'overwritten' : 'created';
+}
+async function loadNamedSave(name) {
+  const raw = await Storage.get(saveKeyFor(name));
+  if (!raw) { toast('Сохранение не найдено', 'err'); return; }
+  try {
+    applySnapshot(JSON.parse(raw));
+    await flushAutosave();
+    applySettings();
+    applyLanguage();
+    renderHUD(); updateMarketUI(); renderSaves();
+    syncTapCurrencyUI();
+    toast('Загружено: ' + name, 'ok');
+  } catch(e) { toast('Ошибка загрузки', 'err'); }
+}
+async function deleteNamedSave(name) {
+  await Storage.del(saveKeyFor(name));
+  const reg = await getRegistry();
+  const idx = reg.indexOf(name);
+  if (idx !== -1) { reg.splice(idx, 1); await setRegistry(reg); }
+  renderSaves();
+  toast('Удалено: ' + name, '');
+}
+
+// ============================================================
+// Export / import
+// ============================================================
+async function exportSavesFile() {
+  const out = { version: 6, exportedAt: Date.now(), autosave: null, saves: {} };
+  try {
+    const autoRaw = await Storage.get(AUTOSAVE_KEY);
+    if (autoRaw) { try { out.autosave = JSON.parse(autoRaw); } catch(e) {} }
+    const names = await getRegistry();
+    for (const name of names) {
+      const raw = await Storage.get(saveKeyFor(name));
+      if (raw) { try { out.saves[name] = JSON.parse(raw); } catch(e) {} }
+    }
+  } catch(e) {}
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const d = new Date();
+  const stamp = d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0') + '_' + String(d.getHours()).padStart(2,'0') + String(d.getMinutes()).padStart(2,'0');
+  a.download = 'bitcoin_tapper_saves_' + stamp + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('Файл сохранений скачан', 'ok');
+}
+
+async function importSavesFile(file) {
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (!data || typeof data !== 'object') throw new Error('bad');
+    let imported = 0;
+    const reg = await getRegistry();
+    if (data.saves && typeof data.saves === 'object') {
+      for (const name of Object.keys(data.saves)) {
+        const snap = data.saves[name];
+        if (!snap || typeof snap !== 'object') continue;
+        const ok = await Storage.set(saveKeyFor(name), JSON.stringify(snap));
+        if (ok) { if (!reg.includes(name)) reg.push(name); imported++; }
+      }
+    }
+    await setRegistry(reg);
+    if (imported === 0 && data.autosave && typeof data.autosave === 'object') {
+      await Storage.set(AUTOSAVE_KEY, JSON.stringify(data.autosave));
+      await loadAutosave();
+      applySettings();
+      applyLanguage();
+      renderHUD(); updateMarketUI(); syncTapCurrencyUI();
+      toast('Загружен автосейв из файла', 'ok');
+    } else if (imported > 0) {
+      toast('Импортировано сохранений: ' + imported, 'ok');
+    } else {
+      toast('В файле нечего импортировать', 'err');
+    }
+    renderSaves();
+  } catch(e) { toast('Не удалось прочитать файл', 'err'); }
+}
+
+// ============================================================
+// Formatting
+// ============================================================
+function fmtCompact(n) {
+  const abs = Math.abs(n);
+  if (abs >= 1e12) return (n / 1e12).toFixed(2) + 'T';
+  if (abs >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (abs >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (abs >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return n.toString();
+}
+
+function fmtBTC(n) {
+  if (n === 0) return '0';
+  if (n < 1) return (Math.round(n * 10000) / 10000).toString();
+  if (n < 1000) return (Math.round(n * 100) / 100).toString();
+  if (n < 1e6) return Math.floor(n).toLocaleString('ru-RU');
+  return fmtCompact(n);
+}
+function fmtTON(n) {
+  if (n === 0) return '0';
+  if (n < 10000) return (Math.round(n * 100) / 100).toString();
+  if (n < 1e6) return Math.floor(n).toLocaleString('ru-RU');
+  return fmtCompact(n);
+}
+function fmtHMSTR(n) {
+  if (n === 0) return '0';
+  if (n < 1) { let s = n.toFixed(5); return s.replace(/0+$/, '').replace(/\.$/, ''); }
+  if (n < 1000) return (Math.round(n * 100) / 100).toString();
+  if (n < 1e6) return Math.floor(n).toLocaleString('ru-RU');
+  return fmtCompact(n);
+}
+function fmtStars(n) {
+  if (n === 0) return '0';
+  if (n < 1000) return (Math.round(n * 100) / 100).toString();
+  if (n < 1e6) return Math.floor(n).toLocaleString('ru-RU');
+  return fmtCompact(n);
+}
+function fmtMoney(n) {
+  n = Math.floor(n);
+  if (Math.abs(n) >= 1e6) return fmtCompact(n);
+  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+function fmtMoney$(n) { return '$' + fmtMoney(n); }
+function fmtUAH(n) { return '₴' + fmtMoney(Math.floor(n)); }
+
+function fmtAsset(asset, n) {
+  if (asset === 'btc') return fmtBTC(n);
+  if (asset === 'ton') return fmtTON(n);
+  if (asset === 'hmstr') return fmtHMSTR(n);
+  if (asset === 'stars') return fmtStars(n);
+  if (asset === 'usd') return '$' + fmtMoney(Math.floor(n));
+  if (asset === 'uah') return '₴' + fmtMoney(Math.floor(n));
+  return String(n);
+}
+function fmtPriceFor(asset, price) {
+  if (asset === 'btc') return fmtMoney$(Math.floor(price));
+  if (asset === 'ton') return '$' + price.toFixed(2);
+  return '$' + price.toFixed(4);
+}
+
+function assetLabel(a) {
+  return a === 'btc' ? 'BTC' : a === 'ton' ? 'TON' : a === 'hmstr' ? 'HMSTR' : a === 'stars' ? 'STARS' : a === 'usd' ? 'USD' : a === 'uah' ? 'UAH' : a.toUpperCase();
+}
+
+// ============================================================
+// Combo
+// ============================================================
+function comboMult() {
+  if (combo <= 1) return 1;
+  return 1 + Math.min(combo - 1, 20) * 0.05; // +5% per tap, max +100%
+}
+
+function registerCombo() {
+  const now = performance.now();
+  if (now - comboLastTap < 1200) {
+    combo = Math.min(combo + 1, 50);
+  } else {
+    combo = 1;
+  }
+  comboLastTap = now;
+  return combo;
+}
+
+function gainForTap(asset) {
+  const base = BASE_TAP_BY_ASSET[asset] || 0.01;
+  return base * state.multiplier * comboMult();
+}
+function baseGainForTap(asset) {
+  const base = BASE_TAP_BY_ASSET[asset] || 0.01;
+  return base * state.multiplier;
+}
+
+// ============================================================
+// HUD
+// ============================================================
+const hudBtc = document.getElementById('hudBtc');
+const hudTon = document.getElementById('hudTon');
+const hudHmstr = document.getElementById('hudHmstr');
+const hudStars = document.getElementById('hudStars');
+const hudUsd = document.getElementById('hudUsd');
+const hudUah = document.getElementById('hudUah');
+const hudMult = document.getElementById('hudMult');
+const multBadge = document.getElementById('multBadge');
+const progLabel = document.getElementById('progLabel');
+const progValue = document.getElementById('progValue');
+const progFill = document.getElementById('progFill');
+const hintText = document.getElementById('hintText');
+const comboWrap = document.getElementById('comboWrap');
+const comboText = document.getElementById('comboText');
+const comboFill = document.getElementById('comboFill');
+const dailyBonusBtn = document.getElementById('dailyBonusBtn');
+
+function flashVal(el) {
+  if (!el) return;
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+}
+
+function getNextMultiplier() {
+  for (const m of MULTIPLIERS) if (!state.owned.includes(m.mult)) return m;
+  return null;
+}
+function canBuyMultiplier(m) {
+  const idx = MULTIPLIERS.indexOf(m);
+  if (idx > 0 && !state.owned.includes(MULTIPLIERS[idx - 1].mult)) return false;
+  return true;
+}
+
+let lastHudVals = { btc: -1, ton: -1, hmstr: -1, stars: -1, usd: -1, uah: -1 };
+
+function renderHUD() {
+  const newVals = {
+    btc: fmtBTC(state.btc),
+    ton: fmtTON(state.ton),
+    hmstr: fmtHMSTR(state.hmstr),
+    stars: fmtStars(state.stars),
+    usd: fmtMoney$(state.money),
+    uah: fmtUAH(state.uah),
+  };
+
+  if (hudBtc.textContent !== newVals.btc) { hudBtc.textContent = newVals.btc; if (lastHudVals.btc !== -1) flashVal(hudBtc); }
+  if (hudTon.textContent !== newVals.ton) { hudTon.textContent = newVals.ton; if (lastHudVals.ton !== -1) flashVal(hudTon); }
+  if (hudHmstr.textContent !== newVals.hmstr) { hudHmstr.textContent = newVals.hmstr; if (lastHudVals.hmstr !== -1) flashVal(hudHmstr); }
+  if (hudStars.textContent !== newVals.stars) { hudStars.textContent = newVals.stars; if (lastHudVals.stars !== -1) flashVal(hudStars); }
+  if (hudUsd.textContent !== newVals.usd) { hudUsd.textContent = newVals.usd; if (lastHudVals.usd !== -1) flashVal(hudUsd); }
+  if (hudUah.textContent !== newVals.uah) { hudUah.textContent = newVals.uah; if (lastHudVals.uah !== -1) flashVal(hudUah); }
+  lastHudVals = newVals;
+
+  hudMult.textContent = 'x' + state.multiplier;
+  if (combo >= 3) multBadge.classList.add('glow');
+  else multBadge.classList.remove('glow');
+
+  const next = getNextMultiplier();
+  if (!next) {
+    progLabel.textContent = t('prog_max');
+    progValue.textContent = t('prog_max_done');
+    progFill.style.width = '100%';
+  } else {
+    progLabel.textContent = t('prog_label') + ' x' + next.mult;
+    const pct = Math.max(0, Math.min(1, state.money / next.price));
+    progValue.textContent = fmtMoney$(state.money) + ' / ' + fmtMoney$(next.price);
+    progFill.style.width = (pct * 100) + '%';
+  }
+  updateHint();
+  checkDailyButton();
+}
+
+function updateHint() {
+  const a = state.tapAsset;
+  const g = baseGainForTap(a);
+  let str;
+  if (a === 'btc') str = fmtBTC(g) + ' BTC';
+  else if (a === 'ton') str = fmtTON(g) + ' TON';
+  else if (a === 'hmstr') str = fmtHMSTR(g) + ' HMSTR';
+  else if (a === 'stars') str = fmtStars(g) + ' STARS';
+  else if (a === 'usd') str = '$' + fmtMoney(g);
+  else str = '₴' + fmtMoney(g);
+  hintText.textContent = t('tap_get') + ' ' + assetLabel(a) + ' (+' + str + ' ' + t('tap_per_tap') + ')';
+}
+
+function checkDailyButton() {
+  const now = Date.now();
+  if (now - state.dailyLastClaim > DAILY_COOLDOWN) {
+    dailyBonusBtn.style.display = 'flex';
+  } else {
+    dailyBonusBtn.style.display = 'none';
+  }
+}
+
+// ============================================================
+// Toast
+// ============================================================
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+function toast(msg, type = '') {
+  toastEl.textContent = msg;
+  toastEl.className = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.className = 'toast ' + type; }, 1800);
+}
+
+// ============================================================
+// FX
+// ============================================================
+const fxCanvas = document.getElementById('fx');
+const fxCtx = fxCanvas.getContext('2d');
+let dpr = Math.min(window.devicePixelRatio || 1, 2);
+let fxcw, fxch;
+function resizeFx() {
+  fxcw = innerWidth; fxch = innerHeight;
+  fxCanvas.width = fxcw * dpr; fxCanvas.height = fxch * dpr;
+  fxCanvas.style.width = fxcw + 'px'; fxCanvas.style.height = fxch + 'px';
+  fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('resize', () => { resizeFx(); initBg(); });
+resizeFx();
+
+const fxItems = [];
+function spawnTapFX(x, y, gainStr, col) {
+  // text
+  fxItems.push({ type:'text', x, y, vy:-1.6, life:1.1, maxLife:1.1, text:'+' + gainStr, color: col.text });
+  // particles
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + Math.random() * 0.5;
+    const sp = 70 + Math.random() * 140;
+    fxItems.push({ type:'particle', x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:0.6+Math.random()*0.35, maxLife:1.0, size:2+Math.random()*3, color: col.part });
+  }
+  // ring
+  fxItems.push({ type:'ring', x, y, r:8, vr:280, life:0.45, maxLife:0.45, color: col.ring });
+}
+
+// ============================================================
+// Mini chart
+// ============================================================
+const mChart = document.getElementById('mChart');
+const mCtx = mChart.getContext('2d');
+let mDpr = Math.min(window.devicePixelRatio || 1, 2);
+function resizeMChart() {
+  const w = 180, h = 34;
+  mChart.width = w * mDpr; mChart.height = h * mDpr;
+  mChart.style.width = w + 'px'; mChart.style.height = h + 'px';
+  mCtx.setTransform(mDpr, 0, 0, mDpr, 0, 0);
+}
+resizeMChart();
+
+function drawChart(hist, upColor = '#22c55e', downColor = '#ef4444') {
+  const w = 180, h = 34;
+  mCtx.clearRect(0, 0, w, h);
+  if (hist.length < 2) return;
+  let min = Math.min(...hist), max = Math.max(...hist);
+  if (max - min < 0.0001) max = min + 0.0001;
+  const range = max - min;
+  mCtx.beginPath();
+  for (let i = 0; i < hist.length; i++) {
+    const x = (i / (hist.length - 1)) * w;
+    const y = h - ((hist[i] - min) / range) * h;
+    if (i === 0) mCtx.moveTo(x, y); else mCtx.lineTo(x, y);
+  }
+  const up = hist[hist.length - 1] >= hist[0];
+  mCtx.strokeStyle = up ? upColor : downColor;
+  mCtx.lineWidth = 2;
+  mCtx.stroke();
+  mCtx.lineTo(w, h); mCtx.lineTo(0, h); mCtx.closePath();
+  mCtx.fillStyle = up ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)';
+  mCtx.fill();
+}
+
+const mPriceEl = document.getElementById('mPrice');
+const mChangeEl = document.getElementById('mChange');
+
+function updateMarketUI() {
+  const avg = avgPriceFor('btc');
+  const prevAvg = avgPrevFor('btc');
+  const change = prevAvg ? ((avg - prevAvg) / prevAvg) * 100 : 0;
+  mPriceEl.textContent = fmtMoney$(Math.floor(avg));
+  mChangeEl.textContent = (change >= 0 ? '+' : '') + change.toFixed(2) + '%';
+  mChangeEl.className = change >= 0 ? 'up' : 'down';
+  drawChart(avgHistoryFor('btc'));
+
+  if (openModalName === 'bank') {
+    updateExchangePricesInPlace();
+    if (selectedTrade && selectedTrade.exchangeId) {
+      const m = getMarket(selectedTrade.exchangeId, selectedTrade.asset);
+      if (m) {
+        tradePrice.textContent = fmtPriceFor(selectedTrade.asset, m.price);
+        updateTradeInfo();
+      }
+    }
+    exBtc.textContent = fmtBTC(state.btc);
+    exTon.textContent = fmtTON(state.ton);
+    exHmstr.textContent = fmtHMSTR(state.hmstr);
+    exStars.textContent = fmtStars(state.stars);
+    exUsd.textContent = fmtMoney$(state.money);
+    exUah.textContent = fmtUAH(state.uah);
+    if (activeExTab === 'uah') updateUahPanel();
+  }
+
+  if (openModalName === 'charts') {
+    drawBigChart(currentChartTab);
+    updateChartInfo(currentChartTab);
+  }
+}
+
+// ============================================================
+// Big chart
+// ============================================================
+const bigChart = document.getElementById('bigChart');
+const bigCtx = bigChart.getContext('2d');
+const chartPriceEl = document.getElementById('chartPrice');
+const chartChangeEl = document.getElementById('chartChange');
+const chartRangeEl = document.getElementById('chartRange');
+
+const CHART_COLORS = {
+  btc: { line:'#f7931a', fillUp:'rgba(247,147,26,0.28)', fillDown:'rgba(239,68,68,0.22)' },
+  ton: { line:'#0098ea', fillUp:'rgba(0,152,234,0.28)', fillDown:'rgba(239,68,68,0.22)' },
+  hmstr: { line:'#f59e0b', fillUp:'rgba(245,158,11,0.28)', fillDown:'rgba(239,68,68,0.22)' },
+  stars: { line:'#fbbf24', fillUp:'rgba(251,191,36,0.28)', fillDown:'rgba(239,68,68,0.22)' },
+};
+
+function drawBigChart(asset) {
+  const w = bigChart.width, h = bigChart.height;
+  bigCtx.clearRect(0, 0, w, h);
+
+  const hist = avgHistoryFor(asset);
+  if (hist.length < 2) return;
+
+  let min = Math.min(...hist), max = Math.max(...hist);
+  const pad = (max - min) * 0.12 || Math.max(max * 0.001, 0.0001);
+  min -= pad;
+  max += pad;
+  const range = max - min;
+  const padL = 8, padR = 8, padT = 10, padB = 10;
+  const pw = w - padL - padR, ph = h - padT - padB;
+
+  bigCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+  bigCtx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (ph / 4) * i;
+    bigCtx.beginPath(); bigCtx.moveTo(padL, y); bigCtx.lineTo(w - padR, y); bigCtx.stroke();
+  }
+  for (let i = 0; i <= 6; i++) {
+    const x = padL + (pw / 6) * i;
+    bigCtx.beginPath(); bigCtx.moveTo(x, padT); bigCtx.lineTo(x, h - padB); bigCtx.stroke();
+  }
+
+  const up = hist[hist.length - 1] >= hist[0];
+  const cc = CHART_COLORS[asset] || CHART_COLORS.btc;
+
+  bigCtx.beginPath();
+  for (let i = 0; i < hist.length; i++) {
+    const x = padL + (i / (hist.length - 1)) * pw;
+    const y = padT + ph - ((hist[i] - min) / range) * ph;
+    if (i === 0) bigCtx.moveTo(x, y); else bigCtx.lineTo(x, y);
+  }
+  bigCtx.strokeStyle = cc.line;
+  bigCtx.lineWidth = 2.2;
+  bigCtx.lineJoin = 'round';
+  bigCtx.stroke();
+
+  bigCtx.lineTo(padL + pw, h - padB);
+  bigCtx.lineTo(padL, h - padB);
+  bigCtx.closePath();
+  const grad = bigCtx.createLinearGradient(0, padT, 0, h - padB);
+  grad.addColorStop(0, up ? cc.fillUp : cc.fillDown);
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  bigCtx.fillStyle = grad;
+  bigCtx.fill();
+
+  bigCtx.fillStyle = cc.line;
+  const firstX = padL, firstY = padT + ph - ((hist[0] - min) / range) * ph;
+  const lastX = padL + pw, lastY = padT + ph - ((hist[hist.length - 1] - min) / range) * ph;
+  bigCtx.beginPath(); bigCtx.arc(firstX, firstY, 3, 0, Math.PI * 2); bigCtx.fill();
+  bigCtx.beginPath(); bigCtx.arc(lastX, lastY, 4, 0, Math.PI * 2); bigCtx.fill();
+
+  bigCtx.fillStyle = 'rgba(255,255,255,0.45)';
+  bigCtx.font = '10px -apple-system, Segoe UI, Roboto, Arial';
+  bigCtx.textAlign = 'left';
+  bigCtx.fillText(fmtPriceFor(asset, max), padL + 2, padT + 10);
+  bigCtx.fillText(fmtPriceFor(asset, min), padL + 2, h - padB - 3);
+}
+
+function updateChartInfo(asset) {
+  const hist = avgHistoryFor(asset);
+  if (hist.length < 2) return;
+  const cur = hist[hist.length - 1];
+  const first = hist[0];
+  const change = first ? ((cur - first) / first) * 100 : 0;
+  const min = Math.min(...hist);
+  const max = Math.max(...hist);
+
+  if (asset === 'btc') chartPriceEl.textContent = fmtMoney$(Math.floor(cur));
+  else if (asset === 'ton') chartPriceEl.textContent = '$' + cur.toFixed(2);
+  else chartPriceEl.textContent = '$' + cur.toFixed(4);
+
+  const color = asset === 'btc' ? 'var(--gold2)' : asset === 'ton' ? 'var(--ton)' : asset === 'hmstr' ? 'var(--hmstr)' : 'var(--stars)';
+  chartPriceEl.style.color = color;
+
+  chartChangeEl.textContent = (change >= 0 ? '+' : '') + change.toFixed(2) + '%';
+  chartChangeEl.style.color = change >= 0 ? 'var(--green)' : 'var(--red)';
+
+  chartRangeEl.textContent = t('ch_min') + ': ' + fmtPriceFor(asset, min) + ' · ' + t('ch_max') + ': ' + fmtPriceFor(asset, max) + ' · ' + t('ch_period');
+}
+
+// ============================================================
+// Main loop
+// ============================================================
+let lastFxTime = performance.now();
+function fxLoop(t) {
+  const dt = Math.min(0.05, (t - lastFxTime) / 1000);
+  lastFxTime = t;
+
+  drawBg(dt);
+  tickAllMarkets(dt);
+  updateMarketUI();
+
+  // combo decay
+  if (combo > 0 && performance.now() - comboLastTap > 1200) {
+    combo = 0;
+  }
+  if (combo >= 3) {
+    comboWrap.classList.add('on');
+    const mult = comboMult();
+    comboText.textContent = 'COMBO ×' + mult.toFixed(2);
+    const elapsed = performance.now() - comboLastTap;
+    const remaining = Math.max(0, 1 - elapsed / 1200);
+    comboFill.style.width = (remaining * 100) + '%';
+  } else {
+    comboWrap.classList.remove('on');
+  }
+
+  fxCtx.clearRect(0, 0, fxcw, fxch);
+  for (let i = fxItems.length - 1; i >= 0; i--) {
+    const it = fxItems[i];
+    it.life -= dt;
+    if (it.life <= 0) { fxItems.splice(i, 1); continue; }
+    if (it.type === 'text') {
+      it.y += it.vy * dt * 90;
+      const a = Math.max(0, it.life / it.maxLife);
+      fxCtx.globalAlpha = a;
+      fxCtx.fillStyle = it.color;
+      fxCtx.font = 'bold 16px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+      fxCtx.textAlign = 'center';
+      fxCtx.shadowColor = 'rgba(0,0,0,.8)';
+      fxCtx.shadowBlur = 6;
+      fxCtx.fillText(it.text, it.x, it.y);
+      fxCtx.shadowBlur = 0;
+      fxCtx.globalAlpha = 1;
+    } else if (it.type === 'ring') {
+      it.r += it.vr * dt;
+      const a = Math.max(0, it.life / it.maxLife);
+      fxCtx.globalAlpha = a * 0.7;
+      fxCtx.strokeStyle = it.color;
+      fxCtx.lineWidth = 3;
+      fxCtx.beginPath();
+      fxCtx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
+      fxCtx.stroke();
+      fxCtx.globalAlpha = 1;
+    } else {
+      it.x += it.vx * dt;
+      it.y += it.vy * dt;
+      it.vx *= (1 - 2 * dt);
+      it.vy *= (1 - 2 * dt);
+      const a = Math.max(0, it.life / it.maxLife);
+      fxCtx.globalAlpha = a;
+      fxCtx.fillStyle = it.color;
+      fxCtx.beginPath();
+      fxCtx.arc(it.x, it.y, it.size, 0, Math.PI * 2);
+      fxCtx.fill();
+      fxCtx.globalAlpha = 1;
+    }
+  }
+  requestAnimationFrame(fxLoop);
+}
+
+// ============================================================
+// Coin visual + tap currency
+// ============================================================
+const tapCurrencyRow = document.getElementById('tapCurrencyRow');
+const coinWrap = document.getElementById('coinWrap');
+
+function updateCoinVisual(asset) {
+  const colors = {
+    btc:   { c1:'#ffd77a', c2:'#f7931a', c3:'#b35c00', c4:'#ffe9a8', c5:'#7a3f00', symbol:'₿',  glow:'rgba(247,147,26,.55)' },
+    ton:   { c1:'#7dd3fc', c2:'#0098ea', c3:'#005f9e', c4:'#bae6fd', c5:'#0a3d66', symbol:'◈',  glow:'rgba(0,152,234,.55)' },
+    hmstr: { c1:'#fde68a', c2:'#f59e0b', c3:'#92400e', c4:'#fef3c7', c5:'#451a03', symbol:'',   glow:'rgba(245,158,11,.55)' },
+    stars: { c1:'#fef08a', c2:'#fbbf24', c3:'#b45309', c4:'#fef9c3', c5:'#78350f', symbol:'',   glow:'rgba(251,191,36,.55)' },
+    usd:   { c1:'#86efac', c2:'#22c55e', c3:'#15803d', c4:'#bbf7d0', c5:'#14532d', symbol:'$',  glow:'rgba(34,197,94,.55)' },
+    uah:   { c1:'#fef08a', c2:'#facc15', c3:'#a16207', c4:'#fef9c3', c5:'#713f12', symbol:'₴',  glow:'rgba(250,204,21,.55)' },
+  };
+  const col = colors[asset] || colors.btc;
+  const g1 = document.querySelectorAll('#g1 stop');
+  const g2 = document.querySelectorAll('#g2 stop');
+  if (g1.length >= 3) {
+    g1[0].setAttribute('stop-color', col.c1);
+    g1[1].setAttribute('stop-color', col.c2);
+    g1[2].setAttribute('stop-color', col.c3);
+  }
+  if (g2.length >= 3) {
+    g2[0].setAttribute('stop-color', col.c4);
+    g2[1].setAttribute('stop-color', col.c2);
+    g2[2].setAttribute('stop-color', col.c5);
+  }
+
+  const symEl = document.getElementById('coinSymbol');
+  const hamEl = document.getElementById('coinHamster');
+  const starEl = document.getElementById('coinStar');
+  symEl.style.display = 'none';
+  hamEl.style.display = 'none';
+  starEl.style.display = 'none';
+
+  if (asset === 'hmstr') hamEl.style.display = '';
+  else if (asset === 'stars') starEl.style.display = '';
+  else { symEl.style.display = ''; symEl.textContent = col.symbol; }
+
+  coinWrap.style.filter = `drop-shadow(0 0 26px ${col.glow})`;
+}
+
+function syncTapCurrencyUI() {
+  tapCurrencyRow.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', b.dataset.currency === state.tapAsset);
+  });
+  updateCoinVisual(state.tapAsset);
+  updateHint();
+}
+
+tapCurrencyRow.querySelectorAll('button').forEach(b => {
+  b.addEventListener('click', () => {
+    state.tapAsset = b.dataset.currency;
+    syncTapCurrencyUI();
+    scheduleAutosave();
+  });
+});
+
+// ============================================================
+// Tap
+// ============================================================
+const coin = document.getElementById('coin');
+
+const TAP_COLORS = {
+  btc: { text:'#ffd77a', part:'#f7931a', ring:'#ffd77a' },
+  ton: { text:'#7dd3fc', part:'#0098ea', ring:'#7dd3fc' },
+  hmstr: { text:'#fde68a', part:'#f59e0b', ring:'#fde68a' },
+  stars: { text:'#fef08a', part:'#fbbf24', ring:'#fef08a' },
+  usd: { text:'#86efac', part:'#22c55e', ring:'#86efac' },
+  uah: { text:'#fef08a', part:'#facc15', ring:'#fef08a' },
+};
+
+function handleTap(clientX, clientY) {
+  if (anyModalOpen()) return;
+  const asset = state.tapAsset;
+  const c = registerCombo();
+  const gain = gainForTap(asset);
+
+  if (asset === 'btc') state.btc += gain;
+  else if (asset === 'ton') state.ton += gain;
+  else if (asset === 'hmstr') state.hmstr += gain;
+  else if (asset === 'stars') state.stars += gain;
+  else if (asset === 'usd') state.money += gain;
+  else if (asset === 'uah') state.uah += gain;
+
+  renderHUD();
+  scheduleAutosave();
+
+  coin.classList.remove('pop');
+  void coin.offsetWidth;
+  coin.classList.add('pop');
+  setTimeout(() => coin.classList.remove('pop'), 220);
+
+  // gain text
+  let gainStr;
+  if (asset === 'btc') gainStr = fmtBTC(gain) + ' BTC';
+  else if (asset === 'ton') gainStr = fmtTON(gain) + ' TON';
+  else if (asset === 'hmstr') gainStr = fmtHMSTR(gain) + ' HM';
+  else if (asset === 'stars') gainStr = fmtStars(gain) + ' ⭐';
+  else if (asset === 'usd') gainStr = '$' + fmtMoney(gain);
+  else gainStr = '₴' + fmtMoney(gain);
+
+  spawnTapFX(clientX, clientY, gainStr, TAP_COLORS[asset] || TAP_COLORS.btc);
+
+  if (c === 3) playSound('combo');
+  else playSound('tap');
+
+  if (navigator.vibrate) { try { navigator.vibrate(8); } catch(e) {} }
+}
+coin.addEventListener('pointerdown', (e) => { e.preventDefault(); handleTap(e.clientX, e.clientY); });
+
+// ============================================================
+// Daily bonus
+// ============================================================
+dailyBonusBtn.addEventListener('click', () => {
+  const now = Date.now();
+  if (now - state.dailyLastClaim <= DAILY_COOLDOWN) {
+    const left = Math.ceil((DAILY_COOLDOWN - (now - state.dailyLastClaim)) / 3600000);
+    toast('Бонус через ' + left + ' ч', '');
+    playSound('error');
+    return;
+  }
+  state.dailyLastClaim = now;
+  state.btc += 1;
+  state.ton += 100;
+  state.hmstr += 1000;
+  state.stars += 500;
+  state.money += 10000;
+  state.uah += 10000;
+  renderHUD();
+  scheduleAutosave();
+  checkDailyButton();
+  playSound('claim');
+  toast('🎁 +1 BTC +100 TON +1k HM +500 ⭐ +$10k +₴10k', 'ok');
+});
+
+// ============================================================
+// Modals
+// ============================================================
+const modals = {
+  bank: document.getElementById('modalBank'),
+  charts: document.getElementById('modalCharts'),
+  shop: document.getElementById('modalShop'),
+  withdraw: document.getElementById('modalWithdraw'),
+  saves: document.getElementById('modalSaves'),
+  settings: document.getElementById('modalSettings'),
+  admin: document.getElementById('modalAdmin'),
+};
+let openModalName = null;
+
+let currentChartTab = 'btc';
+const chartsTabsEl = document.getElementById('chartsTabs');
+chartsTabsEl.querySelectorAll('button').forEach(b => {
+  b.addEventListener('click', () => {
+    currentChartTab = b.dataset.chtab;
+    chartsTabsEl.querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.chtab === currentChartTab));
+    drawBigChart(currentChartTab);
+    updateChartInfo(currentChartTab);
+  });
+});
+
+function openModal(name) {
+  closeAllModals();
+  if (!modals[name]) return;
+  modals[name].classList.add('open');
+  openModalName = name;
+  if (name === 'bank') renderExchanges();
+  if (name === 'charts') { drawBigChart(currentChartTab); updateChartInfo(currentChartTab); }
+  if (name === 'shop') renderShop();
+  if (name === 'withdraw') renderWithdraw();
+  if (name === 'saves') { renderStorageBadge(); renderSaves(); }
+  if (name === 'settings') renderSettings();
+  if (name === 'admin') renderAdmin();
+}
+function closeAllModals() {
+  for (const k in modals) modals[k].classList.remove('open');
+  openModalName = null;
+}
+function anyModalOpen() { return openModalName !== null; }
+
+for (const k in modals) {
+  const m = modals[k];
+  m.addEventListener('click', (e) => { if (e.target === m) closeAllModals(); });
+  m.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeAllModals));
+}
+
+document.getElementById('btnBank').addEventListener('click', () => openModal('bank'));
+document.getElementById('btnCharts').addEventListener('click', () => openModal('charts'));
+document.getElementById('btnShop').addEventListener('click', () => openModal('shop'));
+document.getElementById('btnWithdraw').addEventListener('click', () => openModal('withdraw'));
+document.getElementById('btnSaves').addEventListener('click', () => openModal('saves'));
+document.getElementById('btnSettings').addEventListener('click', () => openModal('settings'));
+document.getElementById('btnAdmin').addEventListener('click', () => openModal('admin'));
+
+// ============================================================
+// Exchanges
+// ============================================================
+const exchangeList = document.getElementById('exchangeList');
+const uahPanel = document.getElementById('uahPanel');
+const tradePanel = document.getElementById('tradePanel');
+const tradeExchangeName = document.getElementById('tradeExchangeName');
+const tradePrice = document.getElementById('tradePrice');
+const tradeInfo = document.getElementById('tradeInfo');
+const btnTradeConfirm = document.getElementById('btnTradeConfirm');
+const exBtc = document.getElementById('exBtc');
+const exTon = document.getElementById('exTon');
+const exHmstr = document.getElementById('exHmstr');
+const exStars = document.getElementById('exStars');
+const exUsd = document.getElementById('exUsd');
+const exUah = document.getElementById('exUah');
+
+const tabsEl = document.getElementById('exTabs');
+let activeExTab = 'btc';
+let selectedTrade = null;
+let tradePct = 100;
+
+let uahMode = 'usd2uah';
+let uahPct = 100;
+
+tabsEl.querySelectorAll('button').forEach(b => {
+  b.addEventListener('click', () => {
+    activeExTab = b.dataset.tab;
+    tabsEl.querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.tab === activeExTab));
+    selectedTrade = null;
+    renderExchanges();
+  });
+});
+
+function renderExchanges() {
+  exBtc.textContent = fmtBTC(state.btc);
+  exTon.textContent = fmtTON(state.ton);
+  exHmstr.textContent = fmtHMSTR(state.hmstr);
+  exStars.textContent = fmtStars(state.stars);
+  exUsd.textContent = fmtMoney$(state.money);
+  exUah.textContent = fmtUAH(state.uah);
+
+  if (activeExTab === 'uah') {
+    exchangeList.style.display = 'none';
+    tradePanel.style.display = 'none';
+    uahPanel.style.display = 'flex';
+    updateUahPanel();
+    return;
+  }
+
+  uahPanel.style.display = 'none';
+  exchangeList.style.display = 'flex';
+
+  exchangeList.innerHTML = '';
+  for (const ex of EXCHANGES) {
+    const m = getMarket(ex.id, activeExTab);
+    if (!m) continue;
+    const change = m.prevPrice ? ((m.price - m.prevPrice) / m.prevPrice) * 100 : 0;
+    const card = document.createElement('div');
+    let extraCls = '';
+    if (activeExTab === 'ton') extraCls = ' ton';
+    else if (activeExTab === 'hmstr') extraCls = ' hmstr';
+    else if (activeExTab === 'stars') extraCls = ' stars';
+    card.className = 'exchange-card' + extraCls +
+      (selectedTrade && selectedTrade.exchangeId === ex.id && selectedTrade.asset === activeExTab ? ' active' : '');
+    card.innerHTML = `
+      <div class="ex-head">
+        <div class="ex-name">${escapeHtml(ex.name)}</div>
+        <div class="ex-price" data-ex-price="${ex.id}">${fmtPriceFor(activeExTab, m.price)}</div>
+        <div class="ex-change ${change >= 0 ? 'up' : 'down'}" data-ex-change="${ex.id}">${change >= 0 ? '+' : ''}${change.toFixed(2)}%</div>
+      </div>
+      <div class="ex-btns">
+        <button data-act="buy" data-ex="${ex.id}">${escapeHtml(t('ex_buy'))}</button>
+        <button data-act="sell" data-ex="${ex.id}">${escapeHtml(t('ex_sell'))}</button>
+      </div>
+    `;
+    exchangeList.appendChild(card);
+  }
+
+  exchangeList.querySelectorAll('button[data-act]').forEach(b => {
+    b.addEventListener('click', () => {
+      selectedTrade = { exchangeId: b.dataset.ex, asset: activeExTab, mode: b.dataset.act };
+      tradePct = 100;
+      renderExchanges();
+    });
+  });
+
+  if (selectedTrade) {
+    tradePanel.style.display = '';
+    const m = getMarket(selectedTrade.exchangeId, selectedTrade.asset);
+    if (m) {
+      tradeExchangeName.textContent = m.exchangeName + ' · ' + m.asset.toUpperCase();
+      tradePrice.textContent = fmtPriceFor(selectedTrade.asset, m.price);
+      document.querySelectorAll('#tradeModes button').forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === selectedTrade.mode);
+      });
+      updateTradeInfo();
+    }
+  } else {
+    tradePanel.style.display = 'none';
+  }
+}
+
+function updateExchangePricesInPlace() {
+  if (activeExTab === 'uah') return;
+  for (const ex of EXCHANGES) {
+    const m = getMarket(ex.id, activeExTab);
+    if (!m) continue;
+    const pEl = exchangeList.querySelector(`[data-ex-price="${ex.id}"]`);
+    const cEl = exchangeList.querySelector(`[data-ex-change="${ex.id}"]`);
+    if (pEl) pEl.textContent = fmtPriceFor(activeExTab, m.price);
+    if (cEl) {
+      const change = m.prevPrice ? ((m.price - m.prevPrice) / m.prevPrice) * 100 : 0;
+      cEl.textContent = (change >= 0 ? '+' : '') + change.toFixed(2) + '%';
+      cEl.className = 'ex-change ' + (change >= 0 ? 'up' : 'down');
+    }
+  }
+}
+
+function getHeld(asset) {
+  if (asset === 'btc') return state.btc;
+  if (asset === 'ton') return state.ton;
+  if (asset === 'hmstr') return state.hmstr;
+  return state.stars;
+}
+function addHeld(asset, amount) {
+  if (asset === 'btc') state.btc += amount;
+  else if (asset === 'ton') state.ton += amount;
+  else if (asset === 'hmstr') state.hmstr += amount;
+  else state.stars += amount;
+}
+function subHeld(asset, amount) {
+  if (asset === 'btc') state.btc -= amount;
+  else if (asset === 'ton') state.ton -= amount;
+  else if (asset === 'hmstr') state.hmstr -= amount;
+  else state.stars -= amount;
+}
+
+function updateTradeInfo() {
+  if (!selectedTrade) return;
+  const m = getMarket(selectedTrade.exchangeId, selectedTrade.asset);
+  if (!m) return;
+  const price = m.price;
+  const pct = tradePct / 100;
+  const asset = selectedTrade.asset;
+  const held = getHeld(asset);
+  const label = asset.toUpperCase();
+  const color = asset === 'btc' ? 'var(--gold2)' : asset === 'ton' ? 'var(--ton)' : asset === 'hmstr' ? 'var(--hmstr)' : 'var(--stars)';
+
+  if (selectedTrade.mode === 'buy') {
+    const usdSpend = Math.floor(state.money * pct);
+    const getAmount = usdSpend / price;
+    tradeInfo.innerHTML = `${t('ex_spend')}: <i style="color:var(--green);font-style:normal;">${fmtMoney$(usdSpend)}</i> · ${t('ex_get')}: <b style="color:${color}">${fmtAsset(asset, getAmount)} ${label}</b>`;
+    btnTradeConfirm.textContent = usdSpend > 0 ? `${t('ex_buy')} ${fmtAsset(asset, getAmount)} ${label} — ${fmtMoney$(usdSpend)}` : t('ex_buy');
+    btnTradeConfirm.disabled = usdSpend <= 0;
+  } else {
+    const sellAmount = held * pct;
+    const usdGet = Math.floor(sellAmount * price);
+    tradeInfo.innerHTML = `${t('ex_sell_get')}: <b style="color:${color}">${fmtAsset(asset, sellAmount)} ${label}</b> · ${t('ex_get')}: <i style="color:var(--green);font-style:normal;">${fmtMoney$(usdGet)}</i>`;
+    btnTradeConfirm.textContent = usdGet > 0 ? `${t('ex_sell')} ${fmtAsset(asset, sellAmount)} ${label} — ${fmtMoney$(usdGet)}` : t('ex_sell');
+    btnTradeConfirm.disabled = usdGet <= 0;
+  }
+  document.querySelectorAll('#tradePct button').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.pct) === tradePct);
+  });
+}
+
+document.querySelectorAll('#tradeModes button').forEach(b => {
+  b.addEventListener('click', () => {
+    if (!selectedTrade) return;
+    selectedTrade.mode = b.dataset.mode;
+    document.querySelectorAll('#tradeModes button').forEach(x => {
+      x.classList.toggle('active', x.dataset.mode === selectedTrade.mode);
+    });
+    updateTradeInfo();
+  });
+});
+document.querySelectorAll('#tradePct button').forEach(b => {
+  b.addEventListener('click', () => { tradePct = parseInt(b.dataset.pct); updateTradeInfo(); });
+});
+
+btnTradeConfirm.addEventListener('click', () => {
+  if (!selectedTrade) return;
+  const m = getMarket(selectedTrade.exchangeId, selectedTrade.asset);
+  if (!m) return;
+  const price = m.price;
+  const pct = tradePct / 100;
+  const asset = selectedTrade.asset;
+  const label = asset.toUpperCase();
+
+  if (selectedTrade.mode === 'buy') {
+    const usdSpend = Math.floor(state.money * pct);
+    if (usdSpend <= 0) return;
+    const getAmount = usdSpend / price;
+    state.money -= usdSpend;
+    addHeld(asset, getAmount);
+    scheduleAutosave();
+    renderHUD();
+    renderExchanges();
+    playSound('buy');
+    toast(`+${fmtAsset(asset, getAmount)} ${label} — ${m.exchangeName}`, 'ok');
+  } else {
+    const held = getHeld(asset);
+    const sellAmount = held * pct;
+    const usdGet = Math.floor(sellAmount * price);
+    if (usdGet <= 0) return;
+    subHeld(asset, sellAmount);
+    state.money += usdGet;
+    scheduleAutosave();
+    renderHUD();
+    renderExchanges();
+    playSound('buy');
+    toast(`−${fmtAsset(asset, sellAmount)} ${label} → ${fmtMoney$(usdGet)}`, 'ok');
+  }
+});
+
+// UAH converter
+const uahInfoEl = document.getElementById('uahInfo');
+const btnUahConvert = document.getElementById('btnUahConvert');
+
+function updateUahPanel() {
+  document.querySelectorAll('#uahModes button').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === uahMode);
+  });
+  const pct = uahPct / 100;
+  if (uahMode === 'usd2uah') {
+    const usdSpend = Math.floor(state.money * pct);
+    const uahGet = Math.floor(usdSpend * UAH_RATE);
+    uahInfoEl.innerHTML = `${t('ex_spend')}: <i style="color:var(--green);font-style:normal;">${fmtMoney$(usdSpend)}</i> · ${t('ex_get')}: <b style="color:var(--uah)">${fmtUAH(uahGet)}</b>`;
+    btnUahConvert.textContent = usdSpend > 0 ? `${t('ex_uah_convert')} ${fmtUAH(uahGet)}` : t('ex_uah_convert');
+    btnUahConvert.disabled = usdSpend <= 0;
+  } else {
+    const uahSpend = Math.floor(state.uah * pct);
+    const usdGet = Math.floor(uahSpend / UAH_RATE);
+    uahInfoEl.innerHTML = `${t('ex_spend')}: <b style="color:var(--uah)">${fmtUAH(uahSpend)}</b> · ${t('ex_get')}: <i style="color:var(--green);font-style:normal;">${fmtMoney$(usdGet)}</i>`;
+    btnUahConvert.textContent = usdGet > 0 ? `${t('ex_uah_convert')} ${fmtMoney$(usdGet)}` : t('ex_uah_convert');
+    btnUahConvert.disabled = usdGet <= 0;
+  }
+  document.querySelectorAll('#uahPct button').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.pct) === uahPct);
+  });
+}
+
+document.querySelectorAll('#uahModes button').forEach(b => {
+  b.addEventListener('click', () => { uahMode = b.dataset.mode; updateUahPanel(); });
+});
+document.querySelectorAll('#uahPct button').forEach(b => {
+  b.addEventListener('click', () => { uahPct = parseInt(b.dataset.pct); updateUahPanel(); });
+});
+btnUahConvert.addEventListener('click', () => {
+  const pct = uahPct / 100;
+  if (uahMode === 'usd2uah') {
+    const usdSpend = Math.floor(state.money * pct);
+    const uahGet = Math.floor(usdSpend * UAH_RATE);
+    if (uahGet <= 0) return;
+    state.money -= usdSpend;
+    state.uah += uahGet;
+    scheduleAutosave();
+    renderHUD();
+    renderExchanges();
+    playSound('buy');
+    toast(`+${fmtUAH(uahGet)}`, 'ok');
+  } else {
+    const uahSpend = Math.floor(state.uah * pct);
+    const usdGet = Math.floor(uahSpend / UAH_RATE);
+    if (usdGet <= 0) return;
+    state.uah -= uahSpend;
+    state.money += usdGet;
+    scheduleAutosave();
+    renderHUD();
+    renderExchanges();
+    playSound('buy');
+    toast(`+${fmtMoney$(usdGet)}`, 'ok');
+  }
+});
+
+// ============================================================
+// Shop
+// ============================================================
+const shopMoney = document.getElementById('shopMoney');
+const shopList = document.getElementById('shopList');
+
+function renderShop() {
+  shopMoney.textContent = fmtMoney$(state.money);
+  shopList.innerHTML = '';
+  MULTIPLIERS.forEach((m) => {
+    const owned = state.owned.includes(m.mult);
+    const active = state.multiplier === m.mult;
+    const available = canBuyMultiplier(m);
+    const canAfford = state.money >= m.price;
+    const div = document.createElement('div');
+    div.className = 'shop-item' + (owned ? ' owned' : '');
+    let btnHtml = '';
+    let priceClass = '';
+    if (owned) {
+      priceClass = 'can';
+      btnHtml = active ? `<button disabled>${t('shop_active')}</button>` : `<button disabled>${t('shop_owned')}</button>`;
+    } else if (!available) {
+      priceClass = 'no';
+      btnHtml = `<button disabled>${t('shop_locked')}</button>`;
+    } else {
+      priceClass = canAfford ? 'can' : 'no';
+      btnHtml = '<button ' + (canAfford ? '' : 'disabled') + ' data-buy="' + m.mult + '">' + t('shop_buy') + '</button>';
+    }
+    div.innerHTML = `
+      <div class="ic">x${m.mult}</div>
+      <div class="info">
+        <div class="n">${t('shop_multiplier')} x${m.mult}</div>
+        <div class="p ${priceClass}">${t('shop_price')}: ${fmtMoney$(m.price)}${!available && !owned ? ' · ' + t('shop_first_prev') : ''}</div>
+      </div>
+      ${btnHtml}
+    `;
+    shopList.appendChild(div);
+  });
+  shopList.querySelectorAll('[data-buy]').forEach(b => {
+    b.addEventListener('click', () => buyMultiplier(parseInt(b.dataset.buy)));
+  });
+}
+function buyMultiplier(mult) {
+  const m = MULTIPLIERS.find(x => x.mult === mult);
+  if (!m || state.owned.includes(mult) || !canBuyMultiplier(m)) return;
+  if (state.money < m.price) { toast('Не хватает денег', 'err'); playSound('error'); return; }
+  state.money -= m.price;
+  state.owned.push(mult);
+  state.multiplier = Math.max(state.multiplier, mult);
+  scheduleAutosave();
+  renderHUD();
+  renderShop();
+  playSound('buy');
+  toast('x' + mult, 'ok');
+}
+
+// ============================================================
+// Withdraw + Card return
+// ============================================================
+const wdrawAvail = document.getElementById('wdrawAvail');
+const wdrawTotal = document.getElementById('wdrawTotal');
+const wdrawHistory = document.getElementById('wdrawHistory');
+const btnWithdrawNow = document.getElementById('btnWithdrawNow');
+const wdAvailLabel = document.getElementById('wdAvailLabel');
+const wdCardLabel = document.getElementById('wdCardLabel');
+let wdrawPct = 100;
+let wdrawCurrency = 'usd';
+let wdrawMode = 'withdraw';
+
+function renderWithdraw() {
+  document.querySelectorAll('#wdrawCurrency button').forEach(b => {
+    b.classList.toggle('active', b.dataset.cur === wdrawCurrency);
+  });
+  document.querySelectorAll('#wdrawMode button').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === wdrawMode);
+  });
+
+  const fmt = wdrawCurrency === 'usd' ? fmtMoney$ : fmtUAH;
+  const balance = wdrawCurrency === 'usd' ? state.money : state.uah;
+  const cardBal = wdrawCurrency === 'usd' ? state.cardUsd : state.cardUah;
+
+  if (wdrawMode === 'withdraw') {
+    wdAvailLabel.textContent = t('wd_avail_withdraw');
+    wdCardLabel.textContent = t('wd_on_card');
+    wdrawAvail.textContent = fmt(balance);
+    wdrawTotal.textContent = fmt(cardBal);
+  } else {
+    wdAvailLabel.textContent = t('wd_avail_return');
+    wdCardLabel.textContent = t('wd_balance');
+    wdrawAvail.textContent = fmt(cardBal);
+    wdrawTotal.textContent = fmt(balance);
+  }
+  updateWdrawBtn();
+
+  wdrawHistory.innerHTML = '';
+  const hist = wdrawCurrency === 'usd' ? state.history : state.historyUah;
+  if (hist.length === 0) {
+    wdrawHistory.innerHTML = '<div class="empty">' + t('wd_empty') + '</div>';
+  } else {
+    hist.slice().reverse().slice(0, 8).forEach(h => {
+      const d = new Date(h.ts);
+      const ds = d.toLocaleDateString('ru-RU') + ' ' + d.toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' });
+      const row = document.createElement('div');
+      row.className = 'history-item';
+      const sign = h.type === 'return' ? '↩' : '💳';
+      row.innerHTML = `<span>${sign} ${fmt(h.amount)}</span><span class="d">${ds}</span>`;
+      wdrawHistory.appendChild(row);
+    });
+  }
+}
+
+function updateWdrawBtn() {
+  const fmt = wdrawCurrency === 'usd' ? fmtMoney$ : fmtUAH;
+  const src = wdrawMode === 'withdraw'
+    ? (wdrawCurrency === 'usd' ? state.money : state.uah)
+    : (wdrawCurrency === 'usd' ? state.cardUsd : state.cardUah);
+  const amount = Math.floor(src * (wdrawPct / 100));
+  btnWithdrawNow.disabled = amount <= 0;
+
+  if (wdrawMode === 'withdraw') {
+    btnWithdrawNow.textContent = amount > 0
+      ? t('wd_withdraw_btn') + ' ' + fmt(amount) + ' ' + t('wd_to_card')
+      : t('wd_withdraw_btn');
+  } else {
+    btnWithdrawNow.textContent = amount > 0
+      ? t('wd_return_btn') + ' ' + fmt(amount) + ' ' + t('wd_from_card')
+      : t('wd_return_btn');
+  }
+  document.querySelectorAll('#wdrawPct button').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.pct) === wdrawPct);
+  });
+}
+
+document.querySelectorAll('#wdrawPct button').forEach(b => {
+  b.addEventListener('click', () => { wdrawPct = parseInt(b.dataset.pct); updateWdrawBtn(); });
+});
+document.querySelectorAll('#wdrawCurrency button').forEach(b => {
+  b.addEventListener('click', () => { wdrawCurrency = b.dataset.cur; renderWithdraw(); });
+});
+document.querySelectorAll('#wdrawMode button').forEach(b => {
+  b.addEventListener('click', () => { wdrawMode = b.dataset.mode; renderWithdraw(); });
+});
+
+btnWithdrawNow.addEventListener('click', () => {
+  const pct = wdrawPct / 100;
+  const isUsd = wdrawCurrency === 'usd';
+  const fmt = isUsd ? fmtMoney$ : fmtUAH;
+
+  if (wdrawMode === 'withdraw') {
+    const src = isUsd ? state.money : state.uah;
+    const amount = Math.floor(src * pct);
+    if (amount <= 0) return;
+    if (isUsd) {
+      state.money -= amount;
+      state.cardUsd += amount;
+      state.history.push({ type:'withdraw', amount, ts: Date.now() });
+    } else {
+      state.uah -= amount;
+      state.cardUah += amount;
+      state.historyUah.push({ type:'withdraw', amount, ts: Date.now() });
+    }
+    scheduleAutosave();
+    renderHUD();
+    renderWithdraw();
+    playSound('buy');
+    toast('→ ' + fmt(amount), 'ok');
+  } else {
+    const src = isUsd ? state.cardUsd : state.cardUah;
+    const amount = Math.floor(src * pct);
+    if (amount <= 0) return;
+    if (isUsd) {
+      state.cardUsd -= amount;
+      state.money += amount;
+      state.history.push({ type:'return', amount, ts: Date.now() });
+    } else {
+      state.cardUah -= amount;
+      state.uah += amount;
+      state.historyUah.push({ type:'return', amount, ts: Date.now() });
+    }
+    scheduleAutosave();
+    renderHUD();
+    renderWithdraw();
+    playSound('buy');
+    toast('← ' + fmt(amount), 'ok');
+  }
+});
+
+// ============================================================
+// Saves UI
+// ============================================================
+const savesList = document.getElementById('savesList');
+const saveNameInput = document.getElementById('saveNameInput');
+const btnCreateSave = document.getElementById('btnCreateSave');
+const btnExport = document.getElementById('btnExport');
+const fileImport = document.getElementById('fileImport');
+const storageModeBadge = document.getElementById('storageModeBadge');
+const storageModeHint = document.getElementById('storageModeHint');
+
+function renderStorageBadge() {
+  const m = Storage.getMode();
+  let label, cls, hint;
+  if (m === 'local') { label = 'localStorage'; cls = 'ok'; hint = 'OK'; }
+  else if (m === 'cookie') { label = 'cookies'; cls = 'warn'; hint = 'cookies'; }
+  else if (m === 'idb') { label = 'IndexedDB'; cls = 'ok'; hint = 'IndexedDB'; }
+  else { label = 'RAM'; cls = 'bad'; hint = 'memory only — use file backup'; }
+  storageModeBadge.textContent = label;
+  storageModeBadge.className = 'storage-badge ' + cls;
+  storageModeHint.textContent = hint;
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+let saveRenderGen = 0;
+async function renderSaves() {
+  const gen = ++saveRenderGen;
+  savesList.innerHTML = '<div class="empty">...</div>';
+  const names = await getRegistry();
+  if (gen !== saveRenderGen) return;
+  if (names.length === 0) {
+    savesList.innerHTML = '<div class="empty">' + escapeHtml(t('sv_empty')) + '</div>';
+    return;
+  }
+  const entries = [];
+  for (const name of names) {
+    const raw = await Storage.get(saveKeyFor(name));
+    let data = null;
+    try { data = raw ? JSON.parse(raw) : null; } catch(e) {}
+    entries.push({ name, data });
+  }
+  if (gen !== saveRenderGen) return;
+  entries.sort((a, b) => ((b.data && b.data.savedAt) || 0) - ((a.data && a.data.savedAt) || 0));
+
+  savesList.innerHTML = '';
+  entries.forEach(({ name, data }) => {
+    const div = document.createElement('div');
+    div.className = 'save-item';
+    let meta = '';
+    if (data) {
+      const d = new Date(data.savedAt || 0);
+      const ds = d.toLocaleDateString('ru-RU') + ' ' + d.toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' });
+      const parts = [ds];
+      parts.push(`<b>${fmtBTC(data.btc || 0)} BTC</b>`);
+      if (data.ton) parts.push(`<b style="color:var(--ton)">${fmtTON(data.ton)} TON</b>`);
+      if (data.hmstr) parts.push(`<b style="color:var(--hmstr)">${fmtHMSTR(data.hmstr)} HM</b>`);
+      if (data.stars) parts.push(`<b style="color:var(--stars)">${fmtStars(data.stars)} ⭐</b>`);
+      parts.push(`<i>${fmtMoney$(data.money || 0)}</i>`);
+      if (data.uah) parts.push(`<i style="color:var(--uah);font-style:normal;">${fmtUAH(data.uah)}</i>`);
+      parts.push(`x${data.multiplier || 1}`);
+      meta = parts.join(' · ');
+    }
+    div.innerHTML = `
+      <div class="info">
+        <div class="n">${escapeHtml(name)}</div>
+        <div class="m">${meta}</div>
+      </div>
+      <div class="btns">
+        <button class="load-btn" data-load="${escapeHtml(name)}">${escapeHtml(t('sv_load'))}</button>
+        <button class="del-btn" data-del="${escapeHtml(name)}">✕</button>
+      </div>
+    `;
+    savesList.appendChild(div);
+  });
+
+  savesList.querySelectorAll('[data-load]').forEach(b => {
+    b.addEventListener('click', async () => { await loadNamedSave(b.dataset.load); closeAllModals(); });
+  });
+  savesList.querySelectorAll('[data-del]').forEach(b => {
+    b.addEventListener('click', async () => { await deleteNamedSave(b.dataset.del); });
+  });
+}
+
+btnCreateSave.addEventListener('click', async () => {
+  const name = saveNameInput.value.trim();
+  const res = await createNamedSave(name);
+  if (!res) return;
+  saveNameInput.value = '';
+  await renderSaves();
+  toast((res === 'overwritten' ? '↻ ' : '+ ') + name, 'ok');
+});
+saveNameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') btnCreateSave.click(); });
+btnExport.addEventListener('click', exportSavesFile);
+fileImport.addEventListener('change', async () => {
+  const f = fileImport.files && fileImport.files[0];
+  if (!f) return;
+  await importSavesFile(f);
+  fileImport.value = '';
+});
+
+// ============================================================
+// Settings
+// ============================================================
+const bgSwatchesEl = document.getElementById('bgSwatches');
+const langRowEl = document.getElementById('langRow');
+const soundToggle = document.getElementById('soundToggle');
+
+function applySettings() {
+  const bg = BG_PRESETS[state.bgColor] || BG_PRESETS.purple;
+  document.body.style.background = bg;
+  document.body.style.backgroundColor = 'transparent';
+  // body background is solid color + radial; keep bg canvas behind
+  document.body.style.background = bg;
+}
+
+function renderSettings() {
+  bgSwatchesEl.querySelectorAll('.bg-swatch').forEach(sw => {
+    sw.classList.toggle('active', sw.dataset.bg === state.bgColor);
+  });
+  langRowEl.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', b.dataset.lang === state.lang);
+  });
+  soundToggle.checked = state.sound;
+}
+
+bgSwatchesEl.querySelectorAll('.bg-swatch').forEach(sw => {
+  sw.addEventListener('click', () => {
+    state.bgColor = sw.dataset.bg;
+    applySettings();
+    renderSettings();
+    scheduleAutosave();
+  });
+});
+
+soundToggle.addEventListener('change', () => {
+  state.sound = soundToggle.checked;
+  scheduleAutosave();
+  if (state.sound) playSound('tap');
+});
+
+function applyLanguage() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  if (saveNameInput) saveNameInput.placeholder = t('sv_placeholder');
+  updateHint();
+  if (openModalName === 'shop') renderShop();
+  if (openModalName === 'bank') { renderExchanges(); updateUahPanel(); if (selectedTrade) updateTradeInfo(); }
+  if (openModalName === 'charts') { drawBigChart(currentChartTab); updateChartInfo(currentChartTab); }
+  if (openModalName === 'withdraw') renderWithdraw();
+  if (openModalName === 'saves') renderSaves();
+  if (openModalName === 'settings') renderSettings();
+  renderHUD();
+}
+
+langRowEl.querySelectorAll('button').forEach(b => {
+  b.addEventListener('click', () => {
+    state.lang = b.dataset.lang;
+    applyLanguage();
+    renderSettings();
+    scheduleAutosave();
+  });
+});
+
+// ============================================================
+// ADMIN PANEL
+// ============================================================
+let adminUnlocked = false;
+let admMode = 'add';
+
+const modalAdmin = document.getElementById('modalAdmin');
+const adminLock = document.getElementById('adminLock');
+const adminPanel = document.getElementById('adminPanel');
+const adminKeyInput = document.getElementById('adminKeyInput');
+const btnAdminUnlock = document.getElementById('btnAdminUnlock');
+const admBalancesEl = document.getElementById('admBalances');
+const admModeRow = document.getElementById('admModeRow');
+
+try {
+  if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1') adminUnlocked = true;
+} catch(e) {}
+
+function renderAdmin() {
+  if (adminUnlocked) {
+    adminLock.style.display = 'none';
+    adminPanel.style.display = 'flex';
+    updateAdmBalances();
+  } else {
+    adminLock.style.display = '';
+    adminPanel.style.display = 'none';
+    adminKeyInput.value = '';
+  }
+}
+
+function updateAdmBalances() {
+  if (!admBalancesEl) return;
+  admBalancesEl.innerHTML = `
+    <span style="color:var(--gold2)">BTC:</span> ${fmtBTC(state.btc)} &nbsp;
+    <span style="color:var(--ton)">TON:</span> ${fmtTON(state.ton)} &nbsp;
+    <span style="color:var(--hmstr)">HMSTR:</span> ${fmtHMSTR(state.hmstr)}<br>
+    <span style="color:var(--stars)">STARS:</span> ${fmtStars(state.stars)} &nbsp;
+    <span style="color:var(--green)">USD:</span> ${fmtMoney$(state.money)} &nbsp;
+    <span style="color:var(--uah)">UAH:</span> ${fmtUAH(state.uah)}<br>
+    <span style="color:var(--gold)">Множитель:</span> x${state.multiplier}
+  `;
+}
+
+btnAdminUnlock.addEventListener('click', () => {
+  const key = (adminKeyInput.value || '').trim();
+  if (key === ADMIN_KEY) {
+    adminUnlocked = true;
+    try { sessionStorage.setItem(ADMIN_SESSION_KEY, '1'); } catch(e) {}
+    renderAdmin();
+    playSound('claim');
+    toast('Добро пожаловать, админ', 'ok');
+  } else {
+    toast('Неверный ключ', 'err');
+    playSound('error');
+    adminKeyInput.value = '';
+    adminKeyInput.focus();
+  }
+});
+
+adminKeyInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') btnAdminUnlock.click();
+});
+
+document.getElementById('btnAdminLock').addEventListener('click', () => {
+  adminUnlocked = false;
+  try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch(e) {}
+  renderAdmin();
+  closeAllModals();
+  toast('Вы вышли из панели', '');
+});
+
+function adminAddCurrency(asset, amount) {
+  amount = Number(amount);
+  if (!isFinite(amount) || amount <= 0) return;
+  if (asset === 'btc') state.btc += amount;
+  else if (asset === 'ton') state.ton += amount;
+  else if (asset === 'hmstr') state.hmstr += amount;
+  else if (asset === 'stars') state.stars += amount;
+  else if (asset === 'usd') state.money += amount;
+  else if (asset === 'uah') state.uah += amount;
+  else return;
+
+  renderHUD();
+  updateAdmBalances();
+  scheduleAutosave();
+  toast('+' + fmtAsset(asset, amount) + ' ' + assetLabel(asset), 'ok');
+}
+
+function adminSetCurrency(asset, amount) {
+  amount = Number(amount);
+  if (!isFinite(amount) || amount < 0) return;
+  if (asset === 'btc') state.btc = amount;
+  else if (asset === 'ton') state.ton = amount;
+  else if (asset === 'hmstr') state.hmstr = amount;
+  else if (asset === 'stars') state.stars = amount;
+  else if (asset === 'usd') state.money = amount;
+  else if (asset === 'uah') state.uah = amount;
+  else return;
+
+  renderHUD();
+  updateAdmBalances();
+  scheduleAutosave();
+  toast(assetLabel(asset) + ' = ' + fmtAsset(asset, amount), 'ok');
+}
+
+modalAdmin.querySelectorAll('[data-adm-add]').forEach(b => {
+  b.addEventListener('click', () => {
+    adminAddCurrency(b.dataset.admAdd, b.dataset.admAmt);
+  });
+});
+
+admModeRow.querySelectorAll('button').forEach(b => {
+  b.addEventListener('click', () => {
+    admMode = b.dataset.admMode;
+    admModeRow.querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.admMode === admMode));
+  });
+});
+
+document.getElementById('btnAdminCustom').addEventListener('click', () => {
+  const amt = parseFloat(document.getElementById('adminCustomAmt').value);
+  const cur = document.getElementById('adminCustomCur').value;
+  if (!isFinite(amt) || amt < 0) { toast('Введи корректное число', 'err'); return; }
+  if (admMode === 'add') adminAddCurrency(cur, amt);
+  else adminSetCurrency(cur, amt);
+  document.getElementById('adminCustomAmt').value = '';
+});
+
+modalAdmin.querySelectorAll('[data-adm-mult]').forEach(b => {
+  b.addEventListener('click', () => {
+    const m = parseInt(b.dataset.admMult);
+    if (!m || m < 1) return;
+    state.multiplier = Math.max(state.multiplier, m);
+    MULTIPLIERS.forEach(mult => {
+      if (mult.mult <= m && !state.owned.includes(mult.mult)) {
+        state.owned.push(mult.mult);
+      }
+    });
+    if (!state.owned.includes(1)) state.owned.push(1);
+    renderHUD();
+    updateAdmBalances();
+    scheduleAutosave();
+    playSound('buy');
+    toast('Множитель x' + state.multiplier, 'ok');
+  });
+});
+
+document.getElementById('btnAdminUnlockAll').addEventListener('click', () => {
+  MULTIPLIERS.forEach(m => {
+    if (!state.owned.includes(m.mult)) state.owned.push(m.mult);
+  });
+  state.multiplier = MULTIPLIERS[MULTIPLIERS.length - 1].mult;
+  renderHUD();
+  updateAdmBalances();
+  scheduleAutosave();
+  playSound('claim');
+  toast('Все множители разблокированы', 'ok');
+});
+
+document.getElementById('btnAdminReset').addEventListener('click', () => {
+  if (!confirm('Точно сбросить весь прогресс?')) return;
+  state.btc = 0; state.ton = 0; state.hmstr = 0; state.stars = 0;
+  state.money = 0; state.uah = 0;
+  state.multiplier = 1; state.owned = [1];
+  state.cardUsd = 0; state.cardUah = 0;
+  state.history = []; state.historyUah = [];
+  renderHUD();
+  updateAdmBalances();
+  scheduleAutosave();
+  toast('Прогресс сброшен', 'ok');
+});
+
+// ============================================================
+// Start
+// ============================================================
+async function initApp() {
+  initBg();
+  initMarkets();
+  await Storage.detect();
+  await loadAutosave();
+  applySettings();
+  applyLanguage();
+  renderHUD();
+  syncTapCurrencyUI();
+  updateMarketUI();
+  checkDailyButton();
+
+  requestAnimationFrame(fxLoop);
+
+  const m = Storage.getMode();
+  if (m === 'memory') {
+    setTimeout(() => toast('Storage blocked — use file backup', 'err'), 500);
+  } else if (state.btc === 0 && state.money === 0 && state.multiplier === 1) {
+    setTimeout(() => toast('Tap coin · choose currency above'), 400);
+  }
+}
+initApp();
+</script>
+</body>
+</html>
